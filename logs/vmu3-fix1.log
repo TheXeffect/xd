@@ -1,0 +1,241 @@
+================================================================
+XD VMU-3 FIX 1 — Play VMU image picker finds no VMU images
+Started: 2026-12-24 (America/Chicago) — builder subagent
+Tree: ~/workspace/flycast-inspect/flycast-vmu3/ (separate VMU-3 copy)
+Deliverable: ~/workspace/your_files/XD-VMU3-candidate.apk, versionCode 16
+================================================================
+
+DEVICE SYMPTOM (Xue's Thor, vc15 candidate):
+  Tapping "Play VMU" shows "No VMU image found in XD's data folder".
+
+ROOT CAUSE (from source, confirmed before this fix):
+  VmuPresentation.vmuImageCandidates() scanned ONLY the top level of
+  the home_directory SharedPreference for *.bin files containing
+  "vmu_save_". Flycast core writes VMU images via
+  hostfs::getVmuPath() -> get_writable_data_path()
+  (core/stdclass.cpp:95) = user_data_dir + filename, i.e. the files
+  live in the data directory UNDER home
+  (/storage/emulated/0/Android/data/com.xue.xd/files/data/ on the
+  Thor), one level below where the picker looked. Zero candidates.
+
+VMUPath CHECK:
+  config::VMUPath is a native-only option ("Dreamcast.VMUPath" in
+  core/cfg/option.cpp:149, read from emu.cfg by the C++ core). The
+  Java side has no emu.cfg access (Config.java exposes only
+  pref_home). Per task scope: not gold-plating a Java emu.cfg
+  parser; the depth-2 recursive scan under home is the fix.
+
+BUILD ENVIRONMENT NOTE:
+  The Dolphin XW/XC hotfix script (~/workspace/dolphin-split/
+  stage9-8-hotfix-build.sh) is parked at its memory gate (looping
+  "mem gate N: MemAvailable=..." in its log, no Gradle daemon, no
+  compile processes) — it is NOT actively building. The only Gradle
+  daemon alive is this tree's own warm daemon from the vc15 build.
+  Precedent: the vc15 build itself ran to completion while the
+  Dolphin script sat at the same gate. This fix build is an
+  incremental Java-only change with --max-workers=1 on the warm
+  daemon, so it does not OOM-fight an active build.
+================================================================
+
+----------------------------------------------------------------
+CODE CHANGE (only change in this build)
+----------------------------------------------------------------
+File: flycast-vmu3/shell/android-studio/flycast/src/main/java/
+      com/flycast/emulator/VmuPresentation.java
+  * vmuImageCandidates(): replaced the top-level-only listFiles()
+    scan with collectVmuImages(home, depth 0), recursing into
+    subdirectories down to depth 2 (covers home/ and home/data/,
+    where Flycast actually writes VMU images). Candidates are
+    deduped by canonical path and the canonical File is kept, so
+    the resulting list does not depend on scan order or symlinks.
+  * Bucketing unchanged: per-game A1 (name contains "vmu_save_A1",
+    not exactly "vmu_save_A1.bin") -> plainA1 -> others. perGameA1
+    and others still sorted newest first; plainA1 is now also
+    sorted newest first (the recursive scan can surface a stale
+    top-level vmu_save_A1.bin next to the live one under data/;
+    newest-first makes the live image win — bucket priority order
+    itself is unchanged).
+  * New helper collectVmuImages(File, int, List<File>): collects
+    files whose names end in .bin and contain "vmu_save_".
+  * Imports added: java.io.IOException, java.util.HashSet,
+    java.util.Set.
+File: flycast-vmu3/shell/android-studio/flycast/build.gradle.kts
+  * versionCode 15 -> 16. Nothing else changed. No core changes,
+    no Play VMU reachability changes, no other features.
+
+----------------------------------------------------------------
+SCAN VERIFICATION (JVM harness, run BEFORE the Gradle build)
+----------------------------------------------------------------
+Harness: /tmp/vmu3-fix1-test/src/PickerHarness.java — the old
+(vc15) and new (vc16) scan/bucket/sort bodies copied verbatim from
+VmuPresentation.java; only adaptation is `home` passed as a
+parameter instead of read from SharedPreferences. Compiled and
+run with the toolchain JDK 21 (javac/java).
+
+Synthetic layout under /tmp/vmu3-fix1-test/home/ :
+  vmu_save_A1.bin                    stale top-level plain A1 (oldest)
+  readme.txt                         (must be ignored)
+  zlink -> data                      symlink (dedupe test)
+  data/MK-51000_vmu_save_A1.bin      COPY of Xue's real per-game A1
+                                     (sha256 c6c3606b...b90, byte-
+                                     identical to his original),
+                                     newest mtime
+  data/vmu_save_A1.bin               live plain A1
+  data/vmu_save_B1.bin               other slot
+  data/sub/vmu_save_A2.bin           depth-2 other slot
+  data/notavmu.bin                   (must be ignored)
+  deep1/deep2/deep3/vmu_save_B2.bin  depth 3 (must NOT be found)
+
+Harness output:
+  OLD (vc15) candidates, 1:
+    /tmp/vmu3-fix1-test/home/vmu_save_A1.bin
+  NEW (vc16) candidates, 5:
+    /tmp/vmu3-fix1-test/home/data/MK-51000_vmu_save_A1.bin
+    /tmp/vmu3-fix1-test/home/data/vmu_save_A1.bin
+    /tmp/vmu3-fix1-test/home/vmu_save_A1.bin
+    /tmp/vmu3-fix1-test/home/data/sub/vmu_save_A2.bin
+    /tmp/vmu3-fix1-test/home/data/vmu_save_B1.bin
+  PASS: OLD logic misses the Chao per-game A1 under data/ (bug reproduced)
+  PASS: NEW first candidate is data/MK-51000_vmu_save_A1.bin (Chao Adventure image)
+  PASS: NEW second candidate is data/vmu_save_A1.bin (live plain A1 beats stale top-level)
+  PASS: NEW third candidate is the stale top-level vmu_save_A1.bin
+  PASS: NEW then other slots newest first (A2 before B1)
+  PASS: NEW total is exactly 5 (dedupe via symlink zlink -> data worked)
+  PASS: NEW excludes depth-3 file (deep1/deep2/deep3/vmu_save_B2.bin)
+  PASS: NEW excludes non-VMU files (notavmu.bin, readme.txt)
+  PASS: Chao image appears exactly once despite the symlink
+  ALL CHECKS PASSED (HARNESS_EXIT=0)
+
+Note: the first harness run (before keeping the canonical File)
+returned the zlink/ alias paths for the data/ files — same files,
+same order, dedupe correct, but path spelling depended on scan
+order. The shipped code keeps the canonical File, making the
+candidate paths deterministic; the re-run above is with the final
+shipped logic.
+
+Xue's original image was only ever read (cp source). Its sha256
+is re-verified at the end of this log.
+
+----------------------------------------------------------------
+GRADLE BUILD (assembleDebug, --max-workers=1, warm daemon)
+----------------------------------------------------------------
+XD_KS_PASS length: 10
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources UP-TO-DATE
+> Task :flycast:packageDebugResources UP-TO-DATE
+> Task :flycast:processDebugNavigationResources UP-TO-DATE
+> Task :flycast:parseDebugLocalResources UP-TO-DATE
+> Task :flycast:generateDebugRFile UP-TO-DATE
+> Task :flycast:compileDebugKotlin NO-SOURCE
+> Task :flycast:javaPreCompileDebug UP-TO-DATE
+
+> Task :flycast:compileDebugJavaWithJavac
+Note: /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/java/com/flycast/emulator/VmuPresentation.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :flycast:generateDebugAssets UP-TO-DATE
+> Task :flycast:mergeDebugAssets UP-TO-DATE
+> Task :flycast:compressDebugAssets UP-TO-DATE
+> Task :flycast:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :flycast:processDebugJavaRes NO-SOURCE
+> Task :flycast:mergeDebugJavaResource UP-TO-DATE
+> Task :flycast:checkDebugDuplicateClasses UP-TO-DATE
+> Task :flycast:desugarDebugFileDependencies UP-TO-DATE
+> Task :flycast:mergeExtDexDebug UP-TO-DATE
+> Task :flycast:mergeLibDexDebug UP-TO-DATE
+> Task :flycast:checkDebugAarMetadata UP-TO-DATE
+> Task :flycast:mapDebugSourceSetPaths UP-TO-DATE
+> Task :flycast:compileDebugNavigationResources UP-TO-DATE
+> Task :flycast:mergeDebugResources UP-TO-DATE
+> Task :flycast:createDebugCompatibleScreenManifests
+> Task :flycast:extractDeepLinksDebug UP-TO-DATE
+> Task :flycast:processDebugMainManifest
+> Task :flycast:processDebugManifest
+> Task :flycast:processDebugManifestForPackage
+> Task :flycast:processDebugResources
+> Task :flycast:dexBuilderDebug
+> Task :flycast:mergeProjectDexDebug
+> Task :flycast:configureCMakeDebug[arm64-v8a]
+> Task :flycast:buildCMakeDebug[arm64-v8a]
+> Task :flycast:mergeDebugJniLibFolders UP-TO-DATE
+> Task :flycast:mergeDebugNativeLibs UP-TO-DATE
+> Task :flycast:stripDebugDebugSymbols UP-TO-DATE
+> Task :flycast:validateSigningDebug UP-TO-DATE
+> Task :flycast:writeDebugAppMetadata UP-TO-DATE
+> Task :flycast:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :flycast:packageDebug
+> Task :flycast:createDebugApkListingFileRedirect
+> Task :flycast:assembleDebug
+
+[Incubating] Problems report is available at: file:///home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 57s
+37 actionable tasks: 12 executed, 25 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+GRADLE_EXIT=0
+total 16488
+drwxrws--- 1 root root       74 Dec 24 20:36 .
+drwxrws--- 1 root root       10 Dec 24 20:21 ..
+-rw-rw---- 1 root root 16877188 Dec 24 20:36 flycast-debug.apk
+-rw-rw---- 1 root root      413 Dec 24 20:36 output-metadata.json
+
+----------------------------------------------------------------
+BUILD RESULT
+----------------------------------------------------------------
+Script: ~/workspace/flycast-inspect/build-vmu3-fix1.sh
+(follows build-vmu3.sh; assembleDebug, --max-workers=1, warm
+daemon, flycast-inspect truststore). BUILD SUCCESSFUL in 57s,
+GRADLE_EXIT=0. The Dolphin hotfix script stayed parked at its
+memory gate for the whole build (gate counter still incrementing,
+no Dolphin compile processes) — no build contention.
+
+Raw output: flycast-vmu3/shell/android-studio/flycast/build/
+outputs/apk/debug/flycast-debug.apk (16,877,188 B)
+
+DELIVERED (copied over the vc15 candidate):
+  ~/workspace/your_files/XD-VMU3-candidate.apk
+  size:      16,877,188 B
+  sha256:    2df6a07f8da11a4ceed27b74b83d7d62995adcd55f4e90c852d2e8879f2c1277
+  package:   com.xue.xd, versionCode 16, label XD
+  native:    arm64-v8a only
+  signer:    apksigner verify OK — CN=Pepper Mini, cert SHA-256
+             68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+             (peppermini, same as all XD builds; installs in place
+             over vc15/vc14)
+
+CARRY-OVER VERIFIED IN THE APK:
+  * 923 assets/cheats/ entries (same count as vc15)
+  * lib/arm64-v8a/libflycast.so present; 456 "Evmu" symbol/string
+    hits incl. EvmuDevice_create and JNI bridges
+    Java_..._JNIdc_vmuEmuStart / vmuEmuStop — libevmu (pin
+    d6f31e4, emulated BIOS) still linked in
+  * "collectVmuImages" present in classes6.dex — the patched
+    picker is in the shipped code
+  * Tree diff vs upstream is the same XD change set as vc15 plus
+    exactly this fix (VmuPresentation.java) and the versionCode
+    bump; no core changes in this build (mergeDebugNativeLibs
+    UP-TO-DATE — native lib not rebuilt)
+
+NOT OVERWRITTEN:
+  ~/workspace/your_files/XD.apk — still Stage 8 vc14, 16,294,585 B,
+  sha256 0ff47da630899106cef56088bc42781bf80a8aae4ef99f0c8976fa49b82f576d,
+  mtime 20:08 UTC unchanged.
+
+XUE'S ORIGINAL VMU IMAGE:
+  ~/workspace/user/files/MK-51000_vmu_save_A1_0_47fc.bin
+  sha256 re-verified AFTER all work:
+  c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90
+  — unchanged, as required. (Only a copy was used, in /tmp.)
+
+UNPROVEN (needs Xue's Thor test):
+  On-device end-to-end: install vc16 over the candidate, open XD
+  with no DC game loaded, tap Play VMU — the picker should now
+  offer his per-game A1 (MK-51000_vmu_save_A1.bin under files/data/)
+  as the first candidate and Chao Adventure should boot. All other
+  vc15 unproven items (LCD orientation in play mode, controller
+  forwarding focus, reachability after a DC game stops) are
+  unchanged by this fix and still stand.
+================================================================

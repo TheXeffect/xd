@@ -1,0 +1,5 @@
+hq2x vs=no uniforms=
+mmpx vs=no uniforms=
+xbr-lv2 vs=yes uniforms=XBR_Y_WEIGHT=48.0,XBR_EQ_THRESHOLD=25.0,XBR_SCALE=4.0,XBR_LV2_COEFFICIENT=2.0
+xbr-lv3 vs=yes uniforms=XBR_Y_WEIGHT=48.0,XBR_EQ_THRESHOLD=10.0,XBR_EQ_THRESHOLD2=2.0,XBR_LV2_COEFFICIENT=2.0
+omniscale vs=no uniforms=

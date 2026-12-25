@@ -1,0 +1,128 @@
+XD_KS_PASS length: 10
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+Starting a Gradle Daemon, 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources
+> Task :flycast:packageDebugResources
+> Task :flycast:processDebugNavigationResources
+> Task :flycast:parseDebugLocalResources
+> Task :flycast:generateDebugRFile
+> Task :flycast:compileDebugKotlin NO-SOURCE
+> Task :flycast:javaPreCompileDebug UP-TO-DATE
+
+> Task :flycast:compileDebugJavaWithJavac
+Note: /home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/src/main/java/com/flycast/emulator/VmuPresentation.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :flycast:generateDebugAssets UP-TO-DATE
+> Task :flycast:mergeDebugAssets UP-TO-DATE
+> Task :flycast:compressDebugAssets UP-TO-DATE
+> Task :flycast:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :flycast:processDebugJavaRes NO-SOURCE
+> Task :flycast:mergeDebugJavaResource UP-TO-DATE
+> Task :flycast:checkDebugDuplicateClasses UP-TO-DATE
+> Task :flycast:desugarDebugFileDependencies UP-TO-DATE
+> Task :flycast:mergeExtDexDebug UP-TO-DATE
+> Task :flycast:mergeLibDexDebug UP-TO-DATE
+> Task :flycast:checkDebugAarMetadata UP-TO-DATE
+> Task :flycast:mapDebugSourceSetPaths
+> Task :flycast:compileDebugNavigationResources UP-TO-DATE
+> Task :flycast:mergeDebugResources
+> Task :flycast:createDebugCompatibleScreenManifests
+> Task :flycast:extractDeepLinksDebug UP-TO-DATE
+> Task :flycast:processDebugMainManifest
+> Task :flycast:processDebugManifest
+> Task :flycast:processDebugManifestForPackage
+> Task :flycast:processDebugResources
+> Task :flycast:dexBuilderDebug
+> Task :flycast:mergeProjectDexDebug
+
+> Task :flycast:configureCMakeDebug[arm64-v8a]
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+
+> Task :flycast:buildCMakeDebug[arm64-v8a]
+> Task :flycast:mergeDebugJniLibFolders UP-TO-DATE
+> Task :flycast:mergeDebugNativeLibs UP-TO-DATE
+> Task :flycast:stripDebugDebugSymbols UP-TO-DATE
+> Task :flycast:validateSigningDebug UP-TO-DATE
+> Task :flycast:writeDebugAppMetadata UP-TO-DATE
+> Task :flycast:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :flycast:packageDebug
+> Task :flycast:createDebugApkListingFileRedirect
+> Task :flycast:assembleDebug
+
+[Incubating] Problems report is available at: file:///home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 16s
+37 actionable tasks: 19 executed, 18 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+GRADLE_EXIT=0
+total 13232
+drwxrws--- 1 root root       74 Dec 24 16:47 .
+drwxrws--- 1 root root       10 Dec 24 13:45 ..
+-rw-rw---- 1 root root 13545039 Dec 24 16:47 flycast-debug.apk
+-rw-rw---- 1 root root      412 Dec 24 16:47 output-metadata.json
+XD_KS_PASS length: 10
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+Starting a Gradle Daemon, 1 stopped Daemon could not be reused, use --status for details
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources
+> Task :flycast:packageDebugResources
+> Task :flycast:processDebugNavigationResources
+> Task :flycast:parseDebugLocalResources
+> Task :flycast:generateDebugRFile
+> Task :flycast:compileDebugKotlin NO-SOURCE
+> Task :flycast:javaPreCompileDebug UP-TO-DATE
+> Task :flycast:compileDebugJavaWithJavac UP-TO-DATE
+> Task :flycast:generateDebugAssets UP-TO-DATE
+> Task :flycast:mergeDebugAssets UP-TO-DATE
+> Task :flycast:compressDebugAssets UP-TO-DATE
+> Task :flycast:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :flycast:processDebugJavaRes NO-SOURCE
+> Task :flycast:mergeDebugJavaResource UP-TO-DATE
+> Task :flycast:checkDebugDuplicateClasses UP-TO-DATE
+> Task :flycast:desugarDebugFileDependencies UP-TO-DATE
+> Task :flycast:mergeExtDexDebug UP-TO-DATE
+> Task :flycast:mergeLibDexDebug UP-TO-DATE
+> Task :flycast:checkDebugAarMetadata UP-TO-DATE
+> Task :flycast:mapDebugSourceSetPaths
+> Task :flycast:compileDebugNavigationResources UP-TO-DATE
+> Task :flycast:mergeDebugResources
+> Task :flycast:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :flycast:extractDeepLinksDebug UP-TO-DATE
+> Task :flycast:processDebugMainManifest UP-TO-DATE
+> Task :flycast:processDebugManifest UP-TO-DATE
+> Task :flycast:processDebugManifestForPackage UP-TO-DATE
+> Task :flycast:processDebugResources
+> Task :flycast:dexBuilderDebug
+> Task :flycast:mergeProjectDexDebug
+
+> Task :flycast:configureCMakeDebug[arm64-v8a]
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+
+> Task :flycast:buildCMakeDebug[arm64-v8a]
+> Task :flycast:mergeDebugJniLibFolders UP-TO-DATE
+> Task :flycast:mergeDebugNativeLibs UP-TO-DATE
+> Task :flycast:stripDebugDebugSymbols UP-TO-DATE
+> Task :flycast:validateSigningDebug UP-TO-DATE
+> Task :flycast:writeDebugAppMetadata UP-TO-DATE
+> Task :flycast:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :flycast:packageDebug
+> Task :flycast:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :flycast:assembleDebug
+
+BUILD SUCCESSFUL in 37s
+37 actionable tasks: 13 executed, 24 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+GRADLE_EXIT=0
+total 13492
+drwxrws--- 1 root root       74 Dec 24 16:47 .
+drwxrws--- 1 root root       10 Dec 24 13:45 ..
+-rw-rw---- 1 root root 13809246 Dec 24 16:49 flycast-debug.apk
+-rw-rw---- 1 root root      412 Dec 24 16:49 output-metadata.json

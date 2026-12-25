@@ -1,0 +1,43 @@
+# XD Stage 4 — VMU image 180° flip fix (2026-12-24)
+
+## Why
+Xue device-tested Stages 2+3 on his AYN Thor: the bottom-screen VMU display
+works in-game, but the VMU image itself was rotated 180° (upside down) while
+the Presentation's own SETTINGS button rendered upright (photo-confirmed).
+So only the VMU bitmap needed flipping, not the whole Presentation.
+
+## Change (one file, app layer only, no core changes)
+- `shell/android-studio/flycast/src/main/java/com/flycast/emulator/VmuPresentation.java`
+  — in `renderFrame()`, each source VMU pixel (x, y) is now written to the
+  flipped destination block: baseX = (VMU_WIDTH - 1 - x) * scale,
+  baseY = (VMU_HEIGHT - 1 - y) * scale. That is an exact 180° rotation of
+  the VMU image. Layout, Settings button, polling, recolor palette, JNI and
+  everything else untouched. A comment in the code records why.
+
+## Build
+- Script `~/workspace/flycast-inspect/build-stage4.sh` (same procedure as
+  Stage 2+3: gradle-env.sh, JDK 21, Flycast truststore.p12 in
+  JAVA_TOOL_OPTIONS, stale Gradle daemons killed first, signing password
+  supplied via XD_KS_PASS env var only — never written to disk or logs).
+- Full log: `logs/stage4-build.log` — BUILD SUCCESSFUL in 44s, GRADLE_EXIT=0
+  (incremental over Stage 2+3 objects; Java-only change).
+
+## Deliverable
+- `~/workspace/your_files/XD.apk` (overwrites the Stage 2+3 build)
+- Size: 13,570,676 bytes
+- sha256: f77a390ae18a5fe3a1f018e702f9e463733e591ff37de0050c66e1e0462881dd
+
+## Verification (on the delivered file)
+- aapt2 badging: package `com.xue.xd`, label XD, versionCode 8,
+  versionName `v2.7-126-gb515623c6`, native-code `arm64-v8a` only.
+- apksigner verify: Verifies (v1 + v2 schemes true); signer certificate
+  SHA-256 `68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76`
+  (peppermini, CN=Pepper Mini) — same signer as Stages 2+3, so it installs
+  as an in-place update over the current XD.
+
+## Honest limits
+- NOT device-tested: the sandbox has no adb/Thor. Whether the VMU now reads
+  upright can only be confirmed on Xue's Thor.
+- Still unverified from the Stage 2+3 test: Sonic Adventure Chao display on
+  the bottom screen and the Settings-button tap (Xue paused mid-test).
+- Nothing published anywhere.

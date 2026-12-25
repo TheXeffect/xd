@@ -1,0 +1,155 @@
+======================================================================
+XD STAGE 7 — LIVE DREAMCAST-STYLE MENU BACKGROUND + TOUCH CONTROLS
+TOGGLE (built 2026-12-24, on top of Stage 6.1 vc12 / cheats vc10)
+======================================================================
+Xue's asks (2026-12-24 ~12:00-12:04 CST): (1) design a Dreamcast menu,
+"live" — animated and working, not a static picture — and add it to
+the background of XD. (2) A Settings option to show/hide Flycast's
+on-screen touch controls (he plays on the Thor's physical controls).
+
+DELIVERABLE
+----------------------------------------------------------------------
+~/workspace/your_files/XD.apk
+  25,020,470 bytes
+  sha256 9afb668ef3449776e964fafa7b76e787ec8271a6babf52b4cc188ae729bc7bcf
+  package com.xue.xd, label XD, versionCode 13 (was 12)
+  versionName v2.7-126-gb515623c6, native-code arm64-v8a ONLY
+  apksigner verify OK; signer SHA-256
+  68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+  (peppermini — installs as an in-place update over vc12)
+  Carry-over verified in the APK: 923 assets/cheats entries, triangle
+  icon, libflycast.so contains both new options (strings check:
+  "DreamcastMenuBackground" x2, "VirtualGamepadEnabled" x2,
+  "On-Screen Touch Controls" x1).
+  Note: the APK is larger than vc12 (16.3 MB) because the option.h
+  change forced a near-full native recompile; libflycast.so here is
+  19,322,936 B with no debug sections. Same source tree, same build
+  config, same signer — no functional concern found.
+Build: script build-stage7.sh; full Gradle log logs/stage7-build.log
+(BUILD SUCCESSFUL in 6m 27s, GRADLE_EXIT=0; an earlier identical-
+settings run of the background-only tree also succeeded, 5m 6s).
+
+ITEM 1 — ANIMATED DREAMCAST-STYLE MENU BACKGROUND
+----------------------------------------------------------------------
+Where it is drawn: core/ui/gui.cpp, new function
+drawDreamcastMenuBackground(), called at the top of
+gui_display_content() — i.e. ONLY in the GuiState::Main (game library)
+and GuiState::SelectDisk states. It never runs while a game is playing
+(gameplay states are Closed/Pause/Commands, which don't call
+gui_display_content), so there is nothing to pause or throttle
+in-game. It paints into ImGui::GetBackgroundDrawList() (the same
+mechanism stock Flycast uses for the boxart backdrop in
+gui_network_start), and gui_display_content() then makes the stock
+windows transparent so the animation shows through:
+  - ImGui::SetNextWindowBgAlpha(0.f) before Begin("##main")
+  - ImGui::PushStyleColor(ImGuiCol_ChildBg, transparent) around the
+    "library" child (popped after EndChild)
+Everything else about the stock UI is untouched: covers, text, header,
+borders, scrolling and navigation are stock and drawn on top. When
+the toggle is OFF, none of this happens — pixel-identical stock UI.
+
+What the animation is (ALL original code and plain geometry — no
+Sega logo, no swirl trademark asset, no ripped artwork or BIOS
+material):
+  - A full-screen vertical gradient (AddRectFilledMultiColor). The
+    base color is DERIVED from the active UI theme's WindowBg,
+    tinted toward a soft Dreamcast blue (0.36, 0.55, 0.92) — 32% at
+    the top, 12% at the bottom, with a slight lift at the top. This
+    is deliberate: Flycast's default theme is dark with light text,
+    so a fixed light background would make the stock text
+    unreadable. With a light theme (incl. Flycast's own Light /
+    Dreamcast themes) the result is the classic light menu look;
+    with the dark theme it is a deep blue version with the same
+    motion. Text contrast is preserved under every theme because
+    the gradient stays close to the theme's own background color.
+  - 9 large translucent circles ("blobs", alpha 14-20/255, white and
+    blue alternating) drifting slowly on sinusoidal paths (speeds
+    0.045-0.109 rad/s, golden-angle phase spread).
+  - 5 small translucent diamonds (alpha 22/255) drifting and slowly
+    rotating.
+  - 2 rotating spiral polylines (72 points each, ~1.9 turns, alpha
+    34-46/255, thickness uiScaled 2-2.5 px) — the gentle
+    swirl-like motion, drawn as plain line geometry.
+  All motion is a pure function of ImGui::GetTime(): no state, no
+  randomness. Cost is capped: 1 gradient rect + 9 circles + 5 quads
+  + 144 polyline points per frame, stack storage only, zero
+  per-frame heap allocations.
+
+Toggle: new config option config::DreamcastMenuBackground
+("rend.DreamcastMenuBackground", default TRUE — core/cfg/option.cpp,
+declared in option.h). Because the default is true and old configs
+have no saved value, EXISTING installs upgrading to vc13 get it ON.
+Checkbox: "Dreamcast Menu Background" in Settings > Video (in the
+first section, right after "Show VMU In-game";
+core/ui/settings_video.cpp), with help text.
+
+ITEM 2 — ON-SCREEN TOUCH CONTROLS TOGGLE
+----------------------------------------------------------------------
+Stock Flycast has NO equivalent master setting (only vibration power
+and transparency for the overlay), so this is a new option wired
+into the existing overlay code — not a duplicate of a stock switch.
+
+New config option config::VirtualGamepadEnabled
+("VirtualGamepadEnabled", default TRUE, "input" section —
+core/cfg/option.cpp/h, next to VirtualGamepadVibration/
+Transparency). Default true = stock behavior (overlay visible), so
+upgrades are unaffected until Xue turns it off.
+
+Enforcement is in core/ui/vgamepad.cpp, at the three funnels every
+overlay interaction passes through:
+  - draw(): returns immediately when disabled — the overlay is not
+    rendered at all (not just faded out).
+  - show(): no-op when disabled, so the Java side's show-on-touch /
+    show-on-start calls can't fade it in.
+  - hitTest(): returns ControlId::None when disabled. ALL Java
+    virtual-gamepad input (buttons AND the analog stick, on both
+    ACTION_DOWN and ACTION_MOVE) goes through this one JNI call in
+    VirtualJoystickDelegate, so with it gated, touches generate no
+    gamepad input and the delegate falls through to its stock
+    no-control path (touchMouseEvent) — exactly what touching an
+    empty area does with the overlay on. The overlay therefore does
+    not intercept touches in-game when off.
+  Exception: the layout editor stays fully usable. A new static
+  Editing flag (set by startEditing(), cleared by
+  pauseEditing()/stopEditing()) bypasses the draw/show gates, and
+  the editor uses layoutHitTest (not hitTest), so Xue can still
+  open "Edit Virtual Joystick" and see/move the overlay while the
+  gameplay toggle is off.
+
+Checkbox: "On-Screen Touch Controls" in Settings > Controls, right
+after "Right Stick Camera" (core/ui/settings_controls.cpp,
+Android/iOS only since the overlay only exists there).
+
+FILES CHANGED (Stage 7 total)
+----------------------------------------------------------------------
+core/cfg/option.cpp, core/cfg/option.h  (both new options)
+core/ui/gui.cpp                         (background draw + transparency)
+core/ui/settings_video.cpp              (menu background checkbox)
+core/ui/vgamepad.cpp                    (touch overlay gates)
+core/ui/settings_controls.cpp           (touch controls checkbox)
+shell/android-studio/flycast/build.gradle.kts  (versionCode 12 -> 13)
+Nothing else: SDL-layer stick camera (6.1), cheats, VMU Presentation
++ effects, bottom buttons, widescreen default, triangle icon all
+untouched.
+
+WHAT XUE SHOULD TEST (Thor, vc13)
+----------------------------------------------------------------------
+1. Install over vc12 (in-place update; no data clear).
+2. Game library: the animated background is already ON (upgraded
+   install) — soft gradient, slow drifting shapes, gentle spiral
+   motion behind the covers. Covers/text/header all stock and
+   readable; scrolling and selecting games unchanged.
+3. Settings > Video: "Dreamcast Menu Background" shows ON. Turn it
+   OFF -> library is back to the plain stock background. Turn it
+   back ON -> animation returns (no restart needed).
+4. Start a game: NO background animation over gameplay (menu only).
+5. Settings > Controls: "On-Screen Touch Controls" shows ON
+   (stock). Turn it OFF, start a game, touch the screen: no touch
+   overlay appears and touches don't press any on-screen buttons
+   or move the stick. Physical Thor controls unaffected.
+6. With the toggle still OFF, open the virtual joystick layout
+   editor from Settings > Controls (device = Virtual Gamepad /
+   Edit): the overlay still shows there for editing.
+7. Regression: right-stick camera (with his now-clean mapping),
+   bottom SETTINGS button, cheats list, VMU bottom screen.
+======================================================================

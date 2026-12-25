@@ -1,0 +1,191 @@
+XD VMU-3 candidate FIX 4 (versionCode 19) — 2026-12-24
+========================================================
+Base: vc18 (Fix 3). Device evidence from Xue's Thor test of vc18:
+play-mode title rendered as a PURE HORIZONTAL MIRROR (rows in order,
+letters reversed; his screen effects ON); still laggy; physical
+D-pad dead; VMU Image Import intermittently "Import unavailable
+here" (in-session AND idle; later worked — state-dependent); image
+FLASHES/BLINKS in Play VMU and froze mid-flash once.
+
+This build changes ONLY: VmuPresentation.java (orientation, render
+gate, focus, HAT fix, import), NativeGLActivity.java (host wiring),
+vmu_emu_jni.cpp (a stale comment), build.gradle.kts (versionCode 19).
+Everything else is vc18 carried over (see "Carry-over" below).
+
+----------------------------------------------------------------
+ITEM 1 — ORIENTATION. Verdict: play mode needs NO flip (identity).
+The Fix 3 deduction (and the Fix 4 task algebra built on it) was
+wrong about the snapshot, and this log says so plainly.
+
+Where the earlier algebra went wrong: it assumed vc17's play path
+fed the Stage 5 Y-flip mapping the same snapshot vc18 publishes.
+vc17's pixel path no longer exists in the tree (Fix 3 replaced it),
+so that premise cannot be re-verified — and it turns out false in
+effect: the snapshot itself is already true-oriented.
+
+Evidence chain (all harness, no device needed):
+(a) Native harness (vmu-research/spike/harness4.c, built against the
+    SAME vendored libevmu as the app — evmu_lcd.c verified identical
+    between the research tree and the app tree) boots a COPY of
+    Xue's A1 image (sha256 of the copy matched the original) and
+    dumps, every 0.25 emulated s for 20 s (boot, title, A+B start,
+    gameplay):
+    - RAW = EvmuLcd_pixel(x, y) into grid[y][x] — EXACTLY what the
+      app's publishLcdLocked() reads.
+    - COMPOSED = EvmuLcd_->pixelBuffer (libevmu's own displayed
+      frame, STAD window applied by updateLcdBuffer_).
+    - DECOR = EvmuLcd_decoratedPixel(x, y).
+    Result: RAW == COMPOSED == DECOR in all 80 samples; STAD stayed
+    0x00 the whole run; the title frame (t>=4 s, hash
+    e2772c1d3aa5b64d — the same hash the Milestone 2 harness recorded
+    for the title) dumps as readable ASCII: big "CHAO", boxed
+    "ADVENTURE", "PUSH A" below. THE PUBLISHED SNAPSHOT IS THE TRUE
+    IMAGE (R = T). Title frames saved to /tmp/fix4/title_raw.bin and
+    title_comp.bin (identical).
+(b) JVM harness (gen_harness.py extracts the REAL renderer methods
+    from VmuPresentation.java verbatim — renderFrame, renderSharp,
+    renderSmooth, ghostStep, buildCcLut, refreshCc, colorCorrect,
+    patternAt, buildPatternMask, multiply — and drives them with the
+    harness4 title frame; each output is downsampled and classified
+    against all-on/all-off reference renders under the same config,
+    so color math cannot mask a geometry error):
+    - vc18 code: EVERY play path (plain sharp, plain smooth, grid-35
+      sharp, grid-35 smooth, ghost-light, CC-on, full combo) produced
+      a grid with diff-vs-mirror = 0 and diff-vs-true = 424 — i.e.
+      the exact pure mirror Xue photographed, ASCII included. So the
+      flip DID take effect on device; there is no separate effects
+      pixel path — ghosting/CC/pattern are pre-stages on the 48x32
+      frame and ALL geometry lives in renderSharp/renderSmooth, both
+      of which carried the Fix 3 play-mode X-flip.
+    - Fix 4 code: same harness — ALL play paths diff-vs-true = 0,
+      diff-vs-mirror = 424, ASCII reads CHAO/ADVENTURE/PUSH A
+      correctly; passive path still produces exactly flipY(T).
+Fix: removed the play-mode X-flip from renderSharp (baseX = x*scale)
+and renderSmooth (sx unmirrored). Play mapping is now identity on
+both axes; the passive Flycast path keeps its device-proven Y-flip,
+byte-for-byte untouched. The renderFrame doc comment now records the
+correction and why Fix 3's reasoning failed.
+
+----------------------------------------------------------------
+ITEM 2 — LAG. Native side EXONERATED; the defect is in the Java
+render poll.
+- Stepping cost (harness4 BENCH): 1199 slices of 16.667 emulated ms
+  took 230.9 ms wall total (avg 0.19 ms, max 2.6 ms per slice) =
+  86.6x real-time on this modest sandbox host. The session thread's
+  design (absolute-deadline cond timedwait, <=4 catch-up slices,
+  atomic input mask, snapshot under a short dedicated lcdMutex) is
+  sound and cheap; input latency native-side is <= one slice.
+- The real defect: pollPlayVmu rendered the full screen on EVERY
+  33 ms poll. JNIdc.vmuEmuCopyPixels returns true whenever a
+  snapshot exists (it does not compare frames), and the native side
+  republishes after every step iteration — so even a static title
+  screen was re-rendered ~30x/s: full effects pipeline + ~0.7M-pixel
+  upscale + setPixels + invalidate on the UI thread, forever. That
+  thread also dispatches the controller keys (Item 3) — render load
+  there is input latency there.
+Fix: content-gated render. pollPlayVmu now compares the copied
+snapshot against the last rendered frame (1536-int Arrays.equals)
+and renders only on change; ghosting gets up to 4 extra settle
+renders after a change so trails still converge; onFxChanged marks
+its own immediate render so the gate doesn't duplicate it. Play poll
+interval 33 ms -> 16 ms (an idle poll now costs one JNI copy + one
+compare), cutting worst-case input->photon latency from ~50 ms to
+~33 ms. Native code unchanged.
+
+----------------------------------------------------------------
+ITEM 3 — PHYSICAL D-PAD. Chain verified present and correctly
+ordered in source AND in the shipped vc18 dex (dexdump of
+classes6.dex: VmuPresentation.dispatchKeyEvent and
+NativeGLActivity.dispatchKeyEvent both check play mode BEFORE
+super; same for dispatchGenericMotionEvent; handlePlayKey maps
+DPAD_*/BUTTON_A/B/SELECT/START). Two real defects found and fixed:
+(a) handlePlayMotion cross-path clearing: vc18 ran its HAT updates
+    on EVERY generic motion event. Any unrelated stick/mouse move
+    (HAT axes read 0) therefore CLEARED D-pad directions currently
+    held via key events — the key path and motion path fought over
+    the shared button mask. Fix: motion events only touch D-pad
+    bits when the event's device actually has AXIS_HAT_X/Y ranges.
+(b) Focus: during play the panel's buttons stayed focusable, so
+    focus could sit on a panel button in the bottom window (the
+    window the player just tapped). Fix: entering Play VMU makes
+    the whole panel non-focusable (touch unaffected), gives the
+    content root focus; exiting restores focusability.
+Plus Item 2's gate removes the UI-thread render load that delayed
+dispatch on the same thread. What remains unprovable off-device:
+whether the Thor routes its built-in pad's events to either window
+at all in this state — the chain is verified end-to-end in the
+shipped code, so the device test decides.
+
+----------------------------------------------------------------
+ITEM 4 — IMPORT "UNAVAILABLE" (intermittent). Cause: the panel
+reached the activity by unwrapping the Presentation's context.
+A Presentation's context is a theme wrapper around a display/window
+context; whether walking its getBaseContext() chain ends at the
+Activity depends on how that window context was created, which
+changes across activity/panel re-creation — matching Xue's reports
+exactly (unavailable with a session running, unavailable idle,
+working later after other restarts). Fix: NativeGLActivity now
+hands the presentation a DIRECT host reference at creation
+(setHostActivity), and Import calls host.pickVmuImage() first; the
+unwrap survives only as a fallback, and if both fail the message
+names the exact step: "Import unavailable — restart XD, reopen
+this panel, then tap Import". The picker result still returns to
+the same activity instance that owns the panel, so
+onActivityResult routing is unchanged.
+
+----------------------------------------------------------------
+ITEM 5 — FLASHING / FREEZE in Play VMU. Emulator side EXONERATED
+for this title: across harness4's 80 samples the published frames
+are complete and stable — title hash constant for seconds, gameplay
+frames advance monotonically, NO blank frames, NO stale-frame
+alternation, NO STAD page flips (STAD = 0 throughout; RAW ==
+COMPOSED everywhere, so there is no hidden second page to flash
+to). The flashing is introduced app-side: vc18's unconditional
+30 Hz re-render (Item 2) swapped identical full-screen bitmaps
+continuously and stepped the ghosting decay at poll cadence rather
+than frame cadence, so any cadence jitter became visible brightness
+pulsing on the software-layer ImageView; the one observed "freeze"
+is consistent with that same UI thread being saturated when Xue
+looked (his photo's status line still showed the running session —
+the native watchdog had NOT fired, i.e. the session thread was
+alive; the stall was in rendering, not emulation). Fix = Item 2's
+change gate: the renderer now only ever draws complete, NEW frames,
+ghosting steps only on new frames (+ bounded settle renders), and
+identical frames are never re-swapped. If flashing persists on
+device after this, the remaining suspect is display-level
+(compositing of the secondary display), not frame production.
+
+----------------------------------------------------------------
+CARRY-OVER VERIFICATION (vc19 candidate)
+- Gradle build: BUILD SUCCESSFUL (build-vmu3-fix4.sh, memory gate
+  respected — waited for MemAvailable >= 350 MB, --max-workers=1).
+- APK: ~/workspace/your_files/XD-VMU3-candidate.apk,
+  16,885,967 bytes, sha256
+  9c9cdb3864ce2620672b0e7cfb95ca81617fa7b3ccf6b009e6c12dac7e1e3d81
+- Badging: package com.xue.xd, versionCode 19, label XD,
+  native-code arm64-v8a only.
+- apksigner verify OK; signer cert SHA-256
+  68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+  (peppermini).
+- Contents: 923 cheat assets; libevmu compiled into libflycast.so
+  (91 evmu strings incl. vendored source paths); lib/ has arm64-v8a
+  only. Fix 1 picker, Fix 2 panel persistence, VMU Image
+  chooser/import, session thread + async autosave + watchdog,
+  Stage 8 core, triangle icon, touch-controls toggle, Stage 5
+  effects — all in the same tree, untouched except as listed.
+- New code confirmed in the shipped dex (classes6.dex):
+  setHostActivity, setViewsFocusable, lastRenderedPixels gate, the
+  new import fallback message string.
+- XD.apk untouched: sha256 still
+  0ff47da630899106cef56088bc42781bf80a8aae4ef99f0c8976fa49b82f576d
+  (Stage 8 vc14).
+- Xue's original VMU image re-verified UNCHANGED:
+  sha256 c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90
+  (harness ran on a copy in /tmp/fix4/).
+
+UNPROVEN ON DEVICE (needs Xue's Thor test): play-mode orientation
+(harness-proven, device confirmation pending), perceived lag,
+physical D-pad on the Thor pad + Xbox controller, import from the
+panel in idle and in-session states, flashing/freeze gone,
+autosave-boundary stability and Chao persistence (unchanged from
+vc18, still owed).

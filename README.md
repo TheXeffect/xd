@@ -1,0 +1,22 @@
+Built with the help of AI. Tested on the AYN Thor only. Untested on other devices.
+
+I'm still a rookie — this is my first time developing apps and building with AI. Please go easy on me.
+
+# XD VMU-3 — Codex Handoff
+
+The [complete source tree](flycast-vmu3) on main includes internal build vc28 (public version 1.0). The [v19 baseline](../../tree/614026b8275d9192b4bafbe7d18d502b06aa2096/flycast-vmu3) is available in history. Vendored dependencies are included. Do not apply the patch a second time on main.
+
+See [test notes](v20/README.md). Run the host regression test from flycast-vmu3 with `python3 ../v20/test-stop.py`. The release signer and device testing remain separate. Keep signing material outside this repository.
+
+## Current state — public version 1.0 (internal build vc28)
+
+Public releases of XD use dotted versions (1.0, 1.1, ...) in the version name and release tag; the internal build count (vc28, versionCode 28, versionName XD-VMU3-v28) keeps climbing underneath.
+
+What's added on top of stock Flycast:
+
+- A playable VMU on the second (bottom) screen, with VMU save round-trip (Chao included) between the emulator and the VMU.
+- VMU Screen FX panel on the top screen: GBA DS-style shader patterns (subpixels, scanlines, soft cells), pattern strength, color correction, LCD ghosting, and scaling filters (Smooth, Scale2x, Scale4x, HQ2x, MMPX, xBR levels 2/3, OmniScale, Sharpen) with five second-screen scale modes.
+- vc26: VMU Screen panel fit fix (all settings reachable by scrolling, nothing clipped) and the "VMU Screen"/"Back" toggle button; new launcher icon.
+- vc27: Wi-Fi VMU link — two VMUs connect over the local network for file copy/trading, Chao mating and battles (EvmuSio link engine in libevmu, TCP credit protocol, host/join pairing UI with a Reset VMU escape), plus a same-device local link between two VMU images in one app; in-app update check (stays silent until a newer release exists).
+- vc28: every in-panel Back button removed from XD's own panels (VMU Screen, VMU Image, VMU Link) — they took up too much space; going back is only the bottom button flipping to "Back" while its panel is open, now on every bottom-row panel. The update check also recognizes dotted public release tags (1.0, 1.1, ...), so the first public release prompts on installed builds.
+- 923 bundled cheat codes.

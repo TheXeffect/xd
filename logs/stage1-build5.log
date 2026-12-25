@@ -1,0 +1,712 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources UP-TO-DATE
+> Task :flycast:packageDebugResources UP-TO-DATE
+> Task :flycast:processDebugNavigationResources
+> Task :flycast:parseDebugLocalResources
+> Task :flycast:generateDebugRFile
+> Task :flycast:compileDebugKotlin NO-SOURCE
+> Task :flycast:javaPreCompileDebug
+
+> Task :flycast:compileDebugJavaWithJavac
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :flycast:generateDebugAssets UP-TO-DATE
+> Task :flycast:mergeDebugAssets
+> Task :flycast:compressDebugAssets
+> Task :flycast:generateDebugGlobalSynthetics
+> Task :flycast:processDebugJavaRes NO-SOURCE
+> Task :flycast:mergeDebugJavaResource
+> Task :flycast:checkDebugDuplicateClasses
+> Task :flycast:desugarDebugFileDependencies
+> Task :flycast:mergeExtDexDebug
+> Task :flycast:mergeLibDexDebug
+> Task :flycast:checkDebugAarMetadata
+> Task :flycast:mapDebugSourceSetPaths
+> Task :flycast:compileDebugNavigationResources
+> Task :flycast:mergeDebugResources
+> Task :flycast:createDebugCompatibleScreenManifests
+> Task :flycast:extractDeepLinksDebug
+> Task :flycast:processDebugMainManifest
+> Task :flycast:processDebugManifest
+> Task :flycast:processDebugManifestForPackage
+> Task :flycast:processDebugResources
+> Task :flycast:dexBuilderDebug
+> Task :flycast:mergeProjectDexDebug
+
+> Task :flycast:configureCMakeDebug[arm64-v8a]
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+
+> Task :flycast:buildCMakeDebug[arm64-v8a]
+C/C++: ninja: Entering directory `/home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/.cxx/Debug/5k5i2b72/arm64-v8a'
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/crash_generation/crash_generation_client.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/crash_generation/crash_generation_client.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/crash_generation/crash_generation_client.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/crash_generation/crash_generation_server.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/crash_generation/crash_generation_server.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/crash_generation/crash_generation_server.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/dump_writer_common/thread_info.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/dump_writer_common/thread_info.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/dump_writer_common/thread_info.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/dump_writer_common/ucontext_reader.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/dump_writer_common/ucontext_reader.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/dump_writer_common/ucontext_reader.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/handler/exception_handler.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/handler/exception_handler.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/handler/exception_handler.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/handler/minidump_descriptor.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/handler/minidump_descriptor.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/handler/minidump_descriptor.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/log/log.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/log/log.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/log/log.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/microdump_writer/microdump_writer.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/microdump_writer/microdump_writer.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/microdump_writer/microdump_writer.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/minidump_writer/linux_core_dumper.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/minidump_writer/linux_core_dumper.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/minidump_writer/linux_core_dumper.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/minidump_writer/linux_dumper.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/minidump_writer/linux_dumper.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/minidump_writer/linux_dumper.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/minidump_writer/linux_ptrace_dumper.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/minidump_writer/linux_ptrace_dumper.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/minidump_writer/linux_ptrace_dumper.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/linux/minidump_writer/minidump_writer.o -MD -MP -MF $depbase.Tpo -c -o src/client/linux/minidump_writer/minidump_writer.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/linux/minidump_writer/minidump_writer.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/client/minidump_file_writer.o -MD -MP -MF $depbase.Tpo -c -o src/client/minidump_file_writer.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/client/minidump_file_writer.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/convert_UTF.o -MD -MP -MF $depbase.Tpo -c -o src/common/convert_UTF.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/convert_UTF.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/md5.o -MD -MP -MF $depbase.Tpo -c -o src/common/md5.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/md5.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/string_conversion.o -MD -MP -MF $depbase.Tpo -c -o src/common/string_conversion.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/string_conversion.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/elf_core_dump.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/elf_core_dump.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/elf_core_dump.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/elfutils.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/elfutils.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/elfutils.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/file_id.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/file_id.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/file_id.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/guid_creator.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/guid_creator.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/guid_creator.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/linux_libc_support.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/linux_libc_support.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/linux_libc_support.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/memory_mapped_file.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/memory_mapped_file.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/memory_mapped_file.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src    -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/include -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/android/testing/include -Wmissing-braces -Wnon-virtual-dtor -Woverloaded-virtual -Wreorder -Wsign-compare -Wunused-local-typedefs -Wunused-variable -Wvla -fPIC -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   --target=aarch64-none-linux-android21 -MT src/common/linux/safe_readlink.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/safe_readlink.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/safe_readlink.cc &&\
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang -DHAVE_CONFIG_H -I. -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad -I./src  -I/home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src     -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  --target=aarch64-none-linux-android21 -MT src/common/linux/breakpad_getcontext.o -MD -MP -MF $depbase.Tpo -c -o src/common/linux/breakpad_getcontext.o /home/hatch/workspace/flycast-inspect/flycast/core/deps/breakpad/src/common/linux/breakpad_getcontext.S &&\
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_icmp4.c:65:13: warning: '/*' within block comment [-Wcomment]
+C/C++:    65 |             /* The network duplicated the echo. Do not reply. * /
+C/C++:       |             ^
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_dns_common.c:1522:28: warning: comparing a pointer to a null character constant; did you mean to compare to NULL? [-Wpointer-compare]
+C/C++:  1522 |     while (lbl_iterator != '\0') {
+C/C++:       |                            ^~~~
+C/C++:       |                            (void *)0
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:712:36: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   712 |         pico_tree_foreach(index2, &g->MCASTSources) {
+C/C++:       |                                    ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/include/pico_tree.h:75:39: note: expanded from macro 'pico_tree_foreach'
+C/C++:    75 |     for ((idx) = pico_tree_firstNode((tree)->root); \
+C/C++:       |                                       ^~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:726:36: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   726 |     pico_tree_foreach_safe(index, &g->MCASTSources, _tmp) {
+C/C++:       |                                    ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/include/pico_tree.h:85:39: note: expanded from macro 'pico_tree_foreach_safe'
+C/C++:    85 |     for ((idx) = pico_tree_firstNode((tree)->root); \
+C/C++:       |                                       ^~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:728:27: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   728 |         pico_tree_delete(&g->MCASTSources, source);
+C/C++:       |                           ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:741:39: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   741 |                 if (pico_tree_insert(&g->MCASTSources, source)) {
+C/C++:       |                                       ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:839:44: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   839 |             pico_tree_foreach_safe(index, &g->MCASTSources, _tmp) {
+C/C++:       |                                            ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/include/pico_tree.h:85:39: note: expanded from macro 'pico_tree_foreach_safe'
+C/C++:    85 |     for ((idx) = pico_tree_firstNode((tree)->root); \
+C/C++:       |                                       ^~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:841:35: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   841 |                 pico_tree_delete(&g->MCASTSources, source);
+C/C++:       |                                   ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:884:48: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   884 |                     pico_tree_foreach(index2, &g->MCASTSources) {
+C/C++:       |                                                ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/include/pico_tree.h:75:39: note: expanded from macro 'pico_tree_foreach'
+C/C++:    75 |     for ((idx) = pico_tree_firstNode((tree)->root); \
+C/C++:       |                                       ^~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/modules/pico_ipv4.c:894:48: warning: taking address of packed member 'MCASTSources' of class or structure 'pico_mcast_group' may result in an unaligned pointer value [-Waddress-of-packed-member]
+C/C++:   894 |                     pico_tree_foreach(index2, &g->MCASTSources) {
+C/C++:       |                                                ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/picotcp/include/pico_tree.h:75:39: note: expanded from macro 'pico_tree_foreach'
+C/C++:    75 |     for ((idx) = pico_tree_firstNode((tree)->root); \
+C/C++:       |                                       ^~~~
+C/C++: 8 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:317:14: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   317 |       return LZMA_STATUS_FINISHED_WITH_MARK;
+C/C++:       |       ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:320:14: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   320 |       return LZMA_STATUS_NOT_FINISHED;
+C/C++:       |       ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:325:16: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   325 |         return LZMA_STATUS_NEEDS_MORE_INPUT;
+C/C++:       |         ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:347:16: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   347 |         return LZMA_STATUS_NOT_FINISHED;
+C/C++:       |         ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:357:14: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   357 |       return LZMA_STATUS_NOT_FINISHED;
+C/C++:       |       ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:365:18: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   365 |           return LZMA_STATUS_NEEDS_MORE_INPUT;
+C/C++:       |           ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:384:20: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   384 |             return LZMA_STATUS_NEEDS_MORE_INPUT;
+C/C++:       |             ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/Lzma2Dec.c:421:10: warning: implicit conversion from enumeration type 'ELzmaStatus' to different enumeration type 'ELzma2ParseStatus' [-Wenum-conversion]
+C/C++:   421 |   return LZMA_STATUS_NOT_SPECIFIED;
+C/C++:       |   ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~
+C/C++: 8 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/LzmaEnc.c:1467:69: warning: for loop has empty body [-Wempty-body]
+C/C++:  1467 |         for (len = 3; len < limit && data[len] == data2[len]; len++);
+C/C++:       |                                                                     ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/lzma/LzmaEnc.c:1467:69: note: put the semicolon on a separate line to silence this warning
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/xbrz/xbrz.cpp:337:1: warning: unused function 'get_a<(anonymous namespace)::ROT_90>' [-Wunused-function]
+C/C++:   337 | DEF_GETTER(a, g) DEF_GETTER(b, d) DEF_GETTER(c, a)
+C/C++:       | ^~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/xbrz/xbrz.cpp:336:54: note: expanded from macro 'DEF_GETTER'
+C/C++:   336 | #define DEF_GETTER(x, y) template <> inline uint32_t get_##x<ROT_90>(const Kernel_3x3& ker) { return ker.y; }
+C/C++:       |                                                      ^~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/.cxx/Debug/5k5i2b72/arm64-v8a/<scratch space>:86:1: note: expanded from here
+C/C++:    86 | get_a
+C/C++:       | ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/xbrz/xbrz.cpp:343:1: warning: unused function 'get_a<(anonymous namespace)::ROT_180>' [-Wunused-function]
+C/C++:   343 | DEF_GETTER(a, i) DEF_GETTER(b, h) DEF_GETTER(c, g)
+C/C++:       | ^~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/xbrz/xbrz.cpp:342:54: note: expanded from macro 'DEF_GETTER'
+C/C++:   342 | #define DEF_GETTER(x, y) template <> inline uint32_t get_##x<ROT_180>(const Kernel_3x3& ker) { return ker.y; }
+C/C++:       |                                                      ^~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/.cxx/Debug/5k5i2b72/arm64-v8a/<scratch space>:95:1: note: expanded from here
+C/C++:    95 | get_a
+C/C++:       | ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/xbrz/xbrz.cpp:349:1: warning: unused function 'get_a<(anonymous namespace)::ROT_270>' [-Wunused-function]
+C/C++:   349 | DEF_GETTER(a, c) DEF_GETTER(b, f) DEF_GETTER(c, i)
+C/C++:       | ^~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/xbrz/xbrz.cpp:348:54: note: expanded from macro 'DEF_GETTER'
+C/C++:   348 | #define DEF_GETTER(x, y) template <> inline uint32_t get_##x<ROT_270>(const Kernel_3x3& ker) { return ker.y; }
+C/C++:       |                                                      ^~~~~~~~~~~~~~~~
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/.cxx/Debug/5k5i2b72/arm64-v8a/<scratch space>:104:1: note: expanded from here
+C/C++:   104 | get_a
+C/C++:       | ^
+C/C++: 3 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/aica/dsp_arm64.cpp:28:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-generation-scopes-vixl.h:32:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/aica/dsp_arm64.cpp:28:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/aica/dsp_arm64.cpp:28:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:327:45: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<vixl::aarch64::VeneerPool::BranchInfo, 4, long, 9223372036854775807, 128, 16>>' requested here
+C/C++:   327 |   class BranchInfoTypedSetIterator : public BranchInfoTypedSetIterBase {
+C/C++:       |                                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 3 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/arm7/arm7_rec_arm64.cpp:26:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-generation-scopes-vixl.h:32:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/arm7/arm7_rec_arm64.cpp:26:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/arm7/arm7_rec_arm64.cpp:26:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:327:45: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<vixl::aarch64::VeneerPool::BranchInfo, 4, long, 9223372036854775807, 128, 16>>' requested here
+C/C++:   327 |   class BranchInfoTypedSetIterator : public BranchInfoTypedSetIterBase {
+C/C++:       |                                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 3 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/hw/naomi/netdimm.cpp:19:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/hw/naomi/netdimm.h:127:7: warning: private field 'dnsInProgress' is not used [-Wunused-private-field]
+C/C++:   127 |         bool dnsInProgress = false;
+C/C++:       |              ^
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/log/ConsoleListenerDroid.cpp:10:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/log/ConsoleListener.h:18:8: warning: private field 'm_use_color' is not used [-Wunused-private-field]
+C/C++:    18 |   bool m_use_color;
+C/C++:       |        ^
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/network/picoppp.cpp:1293:15: warning: moving a temporary object prevents copy elision [-Wpessimizing-move]
+C/C++:  1293 |                 pnpFuture = std::move(
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/network/picoppp.cpp:1293:15: note: remove std::move call here
+C/C++:  1293 |                 pnpFuture = std::move(
+C/C++:       |                             ^~~~~~~~~~
+C/C++:  1294 |                         std::async(std::launch::async, [this]()
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/ui/gui_font.cpp:173:13: warning: unused function 'registerFont' [-Wunused-function]
+C/C++:   173 | static void registerFont(std::initializer_list<std::vector<FontEntry>*> targets, const FontEntry& entry)
+C/C++:       |             ^~~~~~~~~~~~
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/gui.cpp:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/boxart.h:20:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/scraper.h:22:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23545:35: warning: identifier '_json' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23545 | inline nlohmann::json operator "" _json(const char* s, std::size_t n)
+C/C++:        |                       ~~~~~~~~~~~~^~~~~
+C/C++:        |                       operator""_json
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23553:49: warning: identifier '_json_pointer' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23553 | inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
+C/C++:        |                                     ~~~~~~~~~~~~^~~~~~~~~~~~~
+C/C++:        |                                     operator""_json_pointer
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/ui/gui.cpp:816:20: warning: unused function 'gui_display_demo' [-Wunused-function]
+C/C++:   816 | inline static void gui_display_demo() {
+C/C++:       |                    ^~~~~~~~~~~~~~~~
+C/C++: 3 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/ui/settings_general.cpp:38:13: warning: unused function 'manageSinglePath' [-Wunused-function]
+C/C++:    38 | static void manageSinglePath(const char* label, const char *popupName, config::Option<std::string, false>& pathOption, const char* helpText)
+C/C++:       |             ^~~~~~~~~~~~~~~~
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/scraper.cpp:19:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/scraper.h:22:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23545:35: warning: identifier '_json' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23545 | inline nlohmann::json operator "" _json(const char* s, std::size_t n)
+C/C++:        |                       ~~~~~~~~~~~~^~~~~
+C/C++:        |                       operator""_json
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23553:49: warning: identifier '_json_pointer' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23553 | inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
+C/C++:        |                                     ~~~~~~~~~~~~^~~~~~~~~~~~~
+C/C++:        |                                     operator""_json_pointer
+C/C++: 2 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/gamesdb.cpp:19:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/gamesdb.h:20:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/scraper.h:22:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23545:35: warning: identifier '_json' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23545 | inline nlohmann::json operator "" _json(const char* s, std::size_t n)
+C/C++:        |                       ~~~~~~~~~~~~^~~~~
+C/C++:        |                       operator""_json
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23553:49: warning: identifier '_json_pointer' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23553 | inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
+C/C++:        |                                     ~~~~~~~~~~~~^~~~~~~~~~~~~
+C/C++:        |                                     operator""_json_pointer
+C/C++: 2 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/boxart.cpp:19:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/boxart.h:20:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/ui/boxart/scraper.h:22:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23545:35: warning: identifier '_json' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23545 | inline nlohmann::json operator "" _json(const char* s, std::size_t n)
+C/C++:        |                       ~~~~~~~~~~~~^~~~~
+C/C++:        |                       operator""_json
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23553:49: warning: identifier '_json_pointer' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23553 | inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
+C/C++:        |                                     ~~~~~~~~~~~~^~~~~~~~~~~~~
+C/C++:        |                                     operator""_json_pointer
+C/C++: 2 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/imgui/backends/imgui_impl_opengl3.cpp:306:29: warning: unused variable 'bd' [-Wunused-variable]
+C/C++:   306 |     ImGui_ImplOpenGL3_Data* bd = ImGui_ImplOpenGL3_GetBackendData();
+C/C++:       |                             ^~
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/rend/vulkan/adreno.cpp:25:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23545:35: warning: identifier '_json' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23545 | inline nlohmann::json operator "" _json(const char* s, std::size_t n)
+C/C++:        |                       ~~~~~~~~~~~~^~~~~
+C/C++:        |                       operator""_json
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/json/json.hpp:23553:49: warning: identifier '_json_pointer' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23553 | inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
+C/C++:        |                                     ~~~~~~~~~~~~^~~~~~~~~~~~~
+C/C++:        |                                     operator""_json_pointer
+C/C++: 2 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/code-buffer-vixl.cc:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/instructions-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/instructions-aarch64.h:31:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/instructions-aarch64.cc:28:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 2 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-sve-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-sve-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 2 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/rend/vulkan/vmallocator.cpp:23:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/rend/vulkan/vmallocator.h:28:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/VulkanMemoryAllocator/include/vk_mem_alloc.h:6273:11: warning: private field 'placeholder' is not used [-Wunused-private-field]
+C/C++:  6273 |     void* placeholder = VMA_NULL;
+C/C++:       |           ^
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/operands-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/operands-aarch64.h:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/instructions-aarch64.h:31:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.cc:29:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-generation-scopes-vixl.h:32:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.cc:29:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.cc:29:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:327:45: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<vixl::aarch64::VeneerPool::BranchInfo, 4, long, 9223372036854775807, 128, 16>>' requested here
+C/C++:   327 |   class BranchInfoTypedSetIterator : public BranchInfoTypedSetIterBase {
+C/C++:       |                                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 3 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-sve-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-generation-scopes-vixl.h:32:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-sve-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-sve-aarch64.cc:27:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:327:45: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<vixl::aarch64::VeneerPool::BranchInfo, 4, long, 9223372036854775807, 128, 16>>' requested here
+C/C++:   327 |   class BranchInfoTypedSetIterator : public BranchInfoTypedSetIterBase {
+C/C++:       |                                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 3 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/compiler-intrinsics-vixl.cc:28:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.cc:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.cc:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.cc:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:327:45: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<vixl::aarch64::VeneerPool::BranchInfo, 4, long, 9223372036854775807, 128, 16>>' requested here
+C/C++:   327 |   class BranchInfoTypedSetIterator : public BranchInfoTypedSetIterBase {
+C/C++:       |                                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 3 warnings generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/registers-aarch64.cc:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/registers-aarch64.h:32:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/instructions-aarch64.h:31:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/ggpo/lib/ggpo/game_input.cpp:42:11: warning: variable 'remaining' set but not used [-Wunused-but-set-variable]
+C/C++:    42 |    size_t remaining = buf_size;
+C/C++:       |           ^
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/utils-vixl.cc:27:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/cpu-features.cc:31:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/ggpo/lib/ggpo/backends/p2p.cpp:39:28: warning: suggest braces around initialization of subobject [-Wmissing-braces]
+C/C++:    39 |    Sync::Config config = { 0 };
+C/C++:       |                            ^
+C/C++:       |                            {}
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/ggpo/lib/ggpo/backends/synctest.cpp:29:28: warning: suggest braces around initialization of subobject [-Wmissing-braces]
+C/C++:    29 |    Sync::Config config = { 0 };
+C/C++:       |                            ^
+C/C++:       |                            {}
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/rend/vulkan/vulkan_context.cpp:1051:15: warning: unused variable 'res' [-Wunused-variable]
+C/C++:  1051 |                         vk::Result res = swappyvk::present(presentQueue, vk::PresentInfoKHR(1, &(*renderCompleteSemaphores[currentImage]), 1, &(*swapChain), &currentImage));
+C/C++:       |                                    ^~~
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/rec-ARM64/rec_arm64.cpp:29:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:33:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-generation-scopes-vixl.h:32:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../assembler-base-vixl.h:30:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../code-buffer-vixl.h:33:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../utils-vixl.h:1438:31: warning: identifier '_h' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  1438 | constexpr uint32_t operator"" _h(const char* x, size_t) { return Hash(x); }
+C/C++:       |                    ~~~~~~~~~~~^~
+C/C++:       |                    operator""_h
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/rec-ARM64/rec_arm64.cpp:29:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, long>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:82:37: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<long, 4, long, 9223372036854775807, 512, 2>>' requested here
+C/C++:    82 |   class LabelLinksIterator : public LabelLinksIteratorBase {
+C/C++:       |                                     ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, long>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/rec-ARM64/rec_arm64.cpp:29:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/assembler-aarch64.h:34:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/../invalset-vixl.h:247:38: warning: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' is deprecated [-Wdeprecated-declarations]
+C/C++:   247 | class InvalSetIterator : public std::iterator<std::forward_iterator_tag,
+C/C++:       |                                      ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/vixl/aarch64/macro-assembler-aarch64.h:327:45: note: in instantiation of template class 'vixl::InvalSetIterator<vixl::InvalSet<vixl::aarch64::VeneerPool::BranchInfo, 4, long, 9223372036854775807, 128, 16>>' requested here
+C/C++:   327 |   class BranchInfoTypedSetIterator : public BranchInfoTypedSetIterBase {
+C/C++:       |                                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__iterator/iterator.h:23:29: note: 'iterator<std::forward_iterator_tag, vixl::aarch64::VeneerPool::BranchInfo>' has been explicitly marked deprecated here
+C/C++:    23 | struct _LIBCPP_TEMPLATE_VIS _LIBCPP_DEPRECATED_IN_CXX17 iterator {
+C/C++:       |                             ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:725:41: note: expanded from macro '_LIBCPP_DEPRECATED_IN_CXX17'
+C/C++:   725 | #    define _LIBCPP_DEPRECATED_IN_CXX17 _LIBCPP_DEPRECATED
+C/C++:       |                                         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config:698:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+C/C++:   698 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+C/C++:       |                                                 ^
+C/C++: 3 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/src/main/jni/src/Android.cpp:378:2: warning: misleading indentation; statement is not part of the previous 'if' [-Wmisleading-indentation]
+C/C++:   378 |         std::string filesPath = jni::String(jfilesPath, false).to_string();
+C/C++:       |         ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/flycast/src/main/jni/src/Android.cpp:375:5: note: previous statement is here
+C/C++:   375 |     if (g_jvm == NULL)
+C/C++:       |     ^
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-designated-field-initializers]
+C/C++:   109 |     };
+C/C++:       |     ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/src/driver.cpp:145:5: warning: missing field 'va_len' initializer [-Wmissing-designated-field-initializers]
+C/C++:   145 |     };
+C/C++:       |     ^
+C/C++: 2 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:68:5: warning: missing field 'reserved_addr' initializer [-Wmissing-designated-field-initializers]
+C/C++:    68 |     };
+C/C++:       |     ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:116:5: warning: missing field 'reserved_addr' initializer [-Wmissing-designated-field-initializers]
+C/C++:   116 |     };
+C/C++:       |     ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:106:5: warning: 'snprintf' will always be truncated; specified size is 3, but format string expands to at least 4 [-Wformat-truncation]
+C/C++:   106 |     snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++);
+C/C++:       |     ^
+C/C++: 3 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/src/hook/hook_impl.cpp:151:13: warning: missing field 'reserved_addr' initializer [-Wmissing-designated-field-initializers]
+C/C++:   151 |             };
+C/C++:       |             ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/src/hook/hook_impl.cpp:211:9: warning: missing field 'id' initializer [-Wmissing-designated-field-initializers]
+C/C++:   211 |         };
+C/C++:       |         ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast/core/deps/libadrenotools/src/hook/hook_impl.cpp:220:9: warning: missing field 'flags' initializer [-Wmissing-designated-field-initializers]
+C/C++:   220 |         };
+C/C++:       |         ^
+C/C++: 3 warnings generated.
+
+> Task :flycast:mergeDebugJniLibFolders
+> Task :flycast:mergeDebugNativeLibs
+> Task :flycast:stripDebugDebugSymbols
+> Task :flycast:validateSigningDebug
+> Task :flycast:writeDebugAppMetadata
+> Task :flycast:writeDebugSigningConfigVersions
+> Task :flycast:packageDebug
+> Task :flycast:createDebugApkListingFileRedirect
+> Task :flycast:assembleDebug
+
+[Incubating] Problems report is available at: file:///home/hatch/workspace/flycast-inspect/flycast/shell/android-studio/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 28m 10s
+37 actionable tasks: 35 executed, 2 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+BUILD_EXIT=0

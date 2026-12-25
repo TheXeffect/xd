@@ -1,0 +1,241 @@
+XD VMU-3 Fix 3 (vc18 candidate) — Play VMU orientation, performance/input,
+freeze hardening, physical-controller forwarding, VMU image chooser/import
+Built 2026-12-24. Tree: ~/workspace/flycast-inspect/flycast-vmu3/
+Script: build-vmu3-fix3.sh (build-vmu3-fix2.sh pattern; memory gate passed
+on check 4 of run 1 — the XW/XC Dolphin script stayed parked at its own
+>= 3 GB gate throughout; no OOM fight). GRADLE_EXIT=0 on all runs.
+
+DEVICE EVIDENCE (Xue, vc17, Thor): Play VMU booted his Chao Adventure
+image (status line "Play VMU: SONICADV__VM — MK-51000_vmu_save_A1.bin",
+touch pad visible — the Fix 1 picker WORKS), but:
+ 1. The LCD rendered rotated 180 degrees ("CHAO" / "ADVENTURE" /
+    "PUSH A" upside down AND mirrored in his photo).
+ 2. After touch A+B started the game it was "really laggy", and the
+    lag is specifically INPUT responsiveness ("slow to respond").
+ 3. Shortly after starting play it froze completely ("just crashed,
+    I think. It's not doing anything").
+ 4. (Confirmed separately by Xue) the PHYSICAL D-pad/buttons do not
+    drive the VMU at all; only the touch pad worked.
+ 5. Feature request from Xue: a Settings UI for choosing/importing the
+    VMU image ("implement that UI into the settings so we don't have
+    to go through all that" — folder digging), with the import using
+    the system document picker (his file explorer / ZArchiver), NOT a
+    custom in-app browser.
+
+======================================================================
+ITEM 1 — ORIENTATION (play mode: X-flip only)
+======================================================================
+Code facts:
+- Passive source: Flycast's vmu_lcd_data (core/rend/osd.cpp
+  push_vmu_screen linear-copies the maple VMU's LCD byte buffer).
+  Rendered through renderFrame's Stage 5 mapping (dest baseX = x*scale,
+  baseY = (H-1-y)*scale, Y-flip only) it is CORRECT on device (Stage 5,
+  device-verified).
+- Play source: vmu_emu_jni.cpp fills buf[y*48+x] =
+  EvmuLcd_pixel(lcd, x, y). The libevmu implementation
+  (lib/source/hw/evmu_lcd.c:186) takes (x, y) although its header
+  declares (row, col) — the Milestone 2 trap; the call follows the
+  implementation, so the buffer is in true raster order (row 0 = top),
+  the same convention the Milestone 2/VMU-2 harnesses used when they
+  read the framebuffer (soak.c fb_hash iterates y rows, x columns,
+  pixel(x, y)).
+- vc17 fed that buffer through the SAME Y-flip as the passive feed and
+  the device photo shows rot180. Algebra: display = Yflip(L) =
+  rot180(T)  =>  L = Xflip(T), while the passive buffer is
+  P = Yflip(T). The two sources sit 180 degrees apart, so the correct
+  play-mode mapping is Yflip ∘ rot180 = X-flip only:
+  dest(W-1-x, y).
+Change (VmuPresentation.java, play mode only; passive path untouched):
+- renderSharp: baseY = playMode ? y*scale : (H-1-y)*scale;
+  baseX = playMode ? (W-1-x)*scale : x*scale.
+- renderSmooth: sy/sx formulas get the matching playMode branches
+  (sy as-is, sx mirrored).
+- Ghosting/color/pattern stages operate pre-flip and are unaffected.
+Verification: /tmp orientation harness replicating the exact index
+math of both renderers against the two device-proven facts —
+5/5 PASS: passive+Yflip == T; play+OLD Yflip == rot180(T) (the bug);
+play+NEW X-flip == T; both smooth-sampling variants == T.
+
+======================================================================
+ITEM 2 — PERFORMANCE + INPUT LATENCY (native session thread)
+======================================================================
+Bottleneck, with code evidence (all in vc17 sources):
+- Stepping lived in JNI vmuEmuUpdate(), called ONLY from
+  VmuPresentation.pollPlayVmu(), which runs on the UI thread from a
+  Handler posted every POLL_MS = 100 ms, reposted AFTER pollVmu()
+  returns — so the real period is 100 ms + render/effects time.
+- vmuEmuUpdate capped catch-up at exactly 100 ms per call
+  ("if (elapsed > 100000000) elapsed = 100000000"). Every poll
+  therefore DISCARDED (period - 100 ms) of emulated time: the VMU ran
+  systematically slow, in 10 Hz bursts (steppy animation).
+- Input: vmuEmuSetButtons wrote the gamepad bitfield directly, but
+  the emulated CPU only consumed it inside vmuEmuUpdate — a press
+  waited up to a full poll period + render time before the CPU could
+  see it, and the LCD only refreshed at the same 10 Hz. Worst-case
+  press-to-pixel latency ~200 ms+. This is Xue's "slow to respond";
+  both symptoms share the one throttled cadence, as suspected.
+Fix (vmu_emu_jni.cpp): the session now runs on a dedicated native
+thread (emuThreadMain), started by vmuEmuStart, stopped by
+stopSession:
+- ~60 Hz cadence (sleep_until frameStart + 1/60 s); steps REAL
+  elapsed time in <= 1/60 s slices; catch-up cap raised to 250 ms and
+  only reachable after a process suspension — no time is discarded in
+  normal operation.
+- Input: vmuEmuSetButtons is now a lock-free atomic store
+  (g_buttonMask); the thread applies it to the emulated gamepad
+  (applyButtonsLocked) immediately before stepping, so a press is
+  consumed within one slice (<= ~16.7 ms).
+- LCD: after every iteration the thread publishes the LCD into a
+  snapshot (publishLcdLocked, EvmuLcd_pixel(x, y) as before) under a
+  tiny dedicated lock; vmuEmuCopyPixels reads only the snapshot — the
+  render path never blocks or is blocked by emulation.
+- Render poll: VmuPresentation re-renders at ~30 Hz in play mode
+  (PLAY_POLL_MS = 33; the passive feed keeps its 100 ms poll).
+- vmuEmuUpdate() JNI is kept as a no-op for compatibility; the Java
+  poll no longer calls it.
+
+======================================================================
+ITEM 3 — FREEZE (hardening; honest status: no single smoking gun)
+======================================================================
+What the vc17 code proves: ALL stepping, rendering, and file I/O for
+Play VMU were serialized on the UI thread under one mutex
+(g_mutex in vmu_emu_jni.cpp). Concretely, vmuEmuUpdate() ran the 15 s
+autosave INSIDE the stepping call — saveLocked() does a 128 KB flash
+read-out plus fopen/fwrite/fclose/rename on the UI thread while
+holding g_mutex, the same mutex vmuEmuCopyPixels needed to draw the
+next frame. Any stall in that chain (a slow shared-storage write, a
+long native slice) freezes the whole bottom-screen UI, and a stall
+inside native code presents exactly as Xue described: the app "just
+crashed, not doing anything". No single line can be proven to be THE
+hang from the code alone (the headless harness ran the same libevmu
+pin for 720 emulated seconds without wedging), so Fix 3 removes the
+whole class of causes structurally:
+- No I/O on the UI or stepping path: the autosave now snapshots the
+  flash under a brief lock (snapshotFlashLocked) and writes the file
+  (writeImageFile) on the session thread holding NO lock.
+- Stepping no longer shares a thread or a long-held lock with the UI
+  (Item 2's thread + snapshot LCD).
+- Watchdog: the thread bumps a heartbeat per published frame
+  (vmuEmuFrameSeq); VmuPresentation.pollPlayVmu ends the mode
+  gracefully if frames stop advancing for 3 s ("Play VMU stopped
+  responding — session ended").
+- Wedged-stop safety: stopEmuThread() waits 1 s for the thread to
+  exit; if it is wedged inside native code it DETACHES instead of
+  joining forever, marks the session dead (g_wedged: device leaked,
+  vmuEmuIsActive reports false, vmuEmuStart refuses new sessions
+  with "restart XD" guidance) rather than hanging the caller — in
+  vc17 that caller was the UI thread.
+Remaining honesty note: if libevmu itself ever wedges inside a single
+update slice, the session is lost (recovery is an app restart), but
+the app and the bottom-screen UI now stay alive — the vc17 failure
+mode (total freeze) is removed.
+
+======================================================================
+ITEM 4 — PHYSICAL CONTROLLER FORWARDING
+======================================================================
+vc15 wired forwarding only into NativeGLActivity.dispatchKeyEvent /
+dispatchGenericMotionEvent. On device the physical D-pad/buttons did
+nothing (touch pad worked). Cause: entering Play VMU requires tapping
+the Presentation's own Play VMU button, which gives the
+Presentation's window input focus on the secondary display; Android
+delivers gamepad key/motion events to the FOCUSED window — the
+Presentation — not to the activity, so the activity-side forwarding
+never saw them. In the Presentation they fell through to the dialog's
+view hierarchy, where the D-pad merely moved focus between panel
+buttons and A/B did nothing.
+Fix: VmuPresentation now overrides dispatchKeyEvent and
+dispatchGenericMotionEvent and forwards to the existing
+handlePlayKey/handlePlayMotion at dispatch level (before focus
+navigation) while in play mode. The activity-side forwarding stays
+for events routed to the main window; both windows are covered.
+Bytecode-verified in the shipped APK (dexdump of classes6.dex:
+VmuPresentation declares both overrides; dispatchKeyEvent invokes
+handlePlayKey, falling back to Presentation.dispatchKeyEvent).
+
+======================================================================
+ITEM 5 — VMU IMAGE CHOOSER + IMPORT (feature, Xue's request)
+======================================================================
+UI route (documented per instructions): an Android settings panel in
+VmuPresentation — the codebase's existing Android-side settings-panel
+pattern (same as the VMU Screen effects panel). The native ImGui
+Settings UI has no Android file-picker or per-image list pattern, and
+this Presentation already owns the Fix 1 scan. A fourth bottom-row
+button, "VMU Image" (same size/DC theme as SETTINGS / VMU SCREEN /
+Play VMU), opens the panel:
+- "Automatic" row (restores the Fix 1 priority pick) + one row per
+  image: filename; parsed product/slot info ("MK-51000 · Slot A1")
+  when the name parses; GAME info from the new native inspector
+  ("Game: SONICADV__VM", "No VMU game", or "Not a valid VMU image");
+  "in use" tag on the running session's image; ● marks the current
+  choice. Listing = Fix 1 scan results PLUS any other 128 KB .bin
+  under home (depth <= 2), so imported files with any filename
+  appear. GAME info is gathered on a worker thread via the new JNI
+  vmuEmuInspectImage (same pre-validation as session start + a
+  throwaway-device load; returns the GAME file name, "" for
+  valid/no-game, null for unusable).
+- Choice persists in SharedPreferences ("xd_vmu_image"/chosen_image)
+  and overrides the automatic pick in enterPlayVmu (single-candidate
+  start); the status line keeps showing the running image
+  ("Play VMU: <game> — <file>", unchanged). If the chosen file was
+  deleted, Play VMU falls back to Automatic with a status note.
+- Import: "Import VMU image (.bin)…" launches the standard system
+  document picker — ACTION_OPEN_DOCUMENT via
+  NativeGLActivity.pickVmuImage() (startActivityForResult, request
+  code 15012013 routed in NativeGLActivity.onActivityResult; the
+  AndroidStorage pattern — AndroidStorage uses ...010/011/012), so
+  Xue picks with ZArchiver or any installed file manager. NO custom
+  in-app browser. The picked file is copied on a worker thread to a
+  temp file in home/data/, validated with the native inspector
+  (exact 128 KB + FAT sanity + load check): invalid files are
+  rejected with a clear message and never copied into place. Valid
+  files land in home/data/ under their original filename (collision
+  -> "name (1).bin", "name (2).bin", …) and appear in the chooser
+  list (it does NOT auto-select; Automatic users are not hijacked).
+
+======================================================================
+BUILD + DELIVERABLE
+======================================================================
+Builds (all GRADLE_EXIT=0): run 1 (items 1–4) 37 s; run 2 (item 5)
+20 s — its APK was bloated to 26,178,400 B by AGP incremental
+packaging (replaced entries' old compressed copies left as dead zip
+space; entry lists identical, zip valid); outputs + incremental
+package state were deleted and run 3 repackaged cleanly (16 s).
+Deliverable (run 3): ~/workspace/your_files/XD-VMU3-candidate.apk
+  16,885,279 B
+  sha256 c4b3ce2c70dc02ce53ad0ad7ac97549115a84f32c9dd4ed9f686c50a007c31e4
+  package com.xue.xd, label XD, versionCode 18, arm64-v8a only
+  apksigner: peppermini, cert SHA-256
+  68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+~/workspace/your_files/XD.apk NOT touched (Stage 8 vc14,
+16,294,585 B, mtime 2026-12-24 20:08 UTC).
+
+CARRY-OVER VERIFICATION (in the shipped APK)
+- 923 assets/cheats/ entries.
+- libflycast.so: 456 Evmu string hits incl. EvmuDevice_create;
+  new JNI symbols vmuEmuFrameSeq + vmuEmuInspectImage present
+  (libevmu pin d6f31e4, emulated BIOS — no BIOS file obtained/used).
+- classes6.dex: collectVmuImages (Fix 1 picker), vmuEmuInspectImage
+  refs, "VMU Image" button; VmuPresentation dispatch overrides
+  (Item 4); NativeGLActivity.onGameStateChange invokes only
+  runOnUiThread + super — no dismissVmuPresentation (Fix 2), and the
+  ic_launcher_foreground.xml is byte-identical to vc14's (triangle
+  icon). Stage 8 core untouched by this build (black menu background
+  + Android-layer right-stick camera carry over); Stage 5 effects,
+  touch-controls toggle untouched.
+- Xue's original VMU image re-verified unchanged:
+  sha256 c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90
+  (no copy of it was used this build — hash-only check).
+
+UNPROVEN (Xue's Thor test of vc18)
+- Play-mode orientation on device (algebra + harness say correct;
+  the photo test is the proof).
+- Real-time speed and input responsiveness on device, touch AND
+  physical controller (D-pad incl. HAT, A, B, Select=Sleep,
+  Start=exit) in play mode.
+- No freeze across the 15 s autosave boundary during play.
+- Chooser: list contents/GAME labels on his real image set, choice
+  persistence across restarts, deleted-choice fallback.
+- Import end-to-end with ZArchiver (picker returns, copy, validation
+  accept/reject messages, collision suffixing).
+- Chao progress surviving exit + later DC-game read (carried over
+  from vc15/vc16, still open).

@@ -1,0 +1,67 @@
+XD Stages 2+3 — build summary (2026-12-24)
+Full Gradle log: logs/stage2-3-build.log (BUILD SUCCESSFUL in 2m 21s)
+Build script: ~/workspace/flycast-inspect/build-stage2-3.sh
+Environment: gradle-env.sh + JAVA_HOME=jdk21 + JAVA_TOOL_OPTIONS pointed at
+~/workspace/flycast-inspect/truststore.p12 (Stage 1 truststore, still valid);
+stale Gradle daemons killed first; signing password supplied via XD_KS_PASS
+env var only (not in any file or log).
+
+STAGE 2 — Rebrand to XD
+- shell/android-studio/flycast/build.gradle.kts:
+  - applicationId com.flycast.emulator -> com.xue.xd (namespace/Java package
+    unchanged: com.flycast.emulator; installs alongside stock Flycast)
+  - signingConfigs.create("xd"): peppermini keystore
+    (~/workspace/android-ai-agent/peppermini.keystore, alias peppermini,
+    passwords from XD_KS_PASS env), applied to the debug build type
+  - arm64-v8a-only abiFilters kept from Stage 1
+- shell/android-studio/flycast/src/main/res/values/donottranslate.xml:
+  app_name "Flycast" -> "XD"
+- Stock UI untouched (Xue's direction: keep Flycast's UI look as-is).
+
+STAGE 3 — VMU on the bottom screen (app-layer only, no core changes)
+- emu/JNIdc.java: + vmuGetLastChanged(int), vmuIsActive(int),
+  vmuCopyPixels(int, int[]), vmuOverlayEnabled(), setVmuOverlayEnabled(boolean)
+- jni/src/Android.cpp: JNI implementations reading the core's existing
+  globals vmu_lcd_data[8][48*32], vmu_lcd_status[8], vmuLastChanged[8]
+  (core/rend/osd.h) and config::FloatVMUs (rend.FloatVMUs) for the overlay
+  toggle. No core/emulation files modified.
+- New VmuPresentation.java (com.flycast.emulator): android.app.Presentation
+  showing VMU index 0 (player 1: bus 0 * 2 + port 0). Polls the change
+  timestamp every 100 ms via Handler; copies pixels only when the stamp
+  changes; integer nearest-neighbor upscale to fit the display; classic VMU
+  greenish-LCD recolor (on #2b3326, off #9eaa87 — the core framebuffer is
+  binary so recoloring is lossless; this is the real decoded LCD, so the
+  Sonic Adventure Chao display and any VMU mini-game screen show as-is).
+  No VMU present -> dark grey screen + "No VMU in controller 1" label.
+  Bottom row has a Settings button -> JNIdc.guiOpenSettings() opens the
+  stock settings UI on the main display (Xue's "maybe move Settings to the
+  bottom screen" suggestion, simple version).
+- NativeGLActivity.java: finds the secondary display (DISPLAY_CATEGORY_
+  PRESENTATION first, fallback any non-default display), shows the
+  Presentation, registers a DisplayListener for hot-plug/removal, dismisses
+  in onDestroy. While the Presentation is active it turns the built-in
+  corner VMU overlay OFF (config::FloatVMUs), remembering and restoring
+  the user's own setting on dismiss; re-asserts off on game start.
+
+VERIFICATION (sandbox, no device)
+- aapt2 badging: package name='com.xue.xd' versionCode='8'
+  versionName='v2.7-126-gb515623c6', application-label:'XD',
+  native-code: 'arm64-v8a' (only), targetSdkVersion 36
+- apksigner verify: OK (exit 0). Signer #1: CN=Pepper Mini, O=Xue, C=US,
+  SHA-256 68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+  (peppermini — identical to XW/XC, so future XD stages update in place)
+- llvm-nm -D on libflycast.so: all 5 new JNI symbols exported
+  (vmuGetLastChanged, vmuIsActive, vmuCopyPixels, vmuOverlayEnabled,
+  setVmuOverlayEnabled)
+- Deliverable: ~/workspace/your_files/XD.apk
+  13,537,321 bytes, sha256 32daa4932c1664fba2998b5c776d9819be97293f404da5de2c318dc0e60749fc
+
+NOT verified (needs Xue's Thor):
+- That the Thor's bottom panel is enumerated as a presentation/secondary
+  display by this code path, and the Presentation actually appears there.
+- VMU LCD live updates in-game (incl. Chao in Sonic Adventure), the overlay
+  actually disappearing from the top screen, and the Settings button tap
+  opening settings on the main display.
+- First launch data: XD has its own data dir (com.xue.xd) — BIOS/VMU saves
+  from stock Flycast are NOT shared; Xue will need his files under XD's own
+  folder (same first-run setup as any fresh Flycast install).

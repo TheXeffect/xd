@@ -1,0 +1,160 @@
+VMU-3 MILESTONE 2 — Chao Adventure boot-park investigation
+Date: 2026-12-24. Harness work ONLY: flycast/ tree untouched, no APK built.
+libevmu: vendored pin d6f31e4 (branch libgimbal-refactor) + libgimbal 550a9fc — UNCHANGED.
+Image: copy of Xue's MK-51000_vmu_save_A1_0_47fc.bin (131,072 B,
+sha256 c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90).
+Xue's original re-verified unchanged at the end of this milestone (same size + sha256).
+All runs on copies in vmu-research/spike/ (m2-chao.bin). Tools added this milestone:
+spike/render.py, spike/disas.c (LC86K disassembler built on libevmu's own
+EvmuIsa_fetch/decode/format — decode parity with the emulator is exact),
+spike/trace2.c (5 us-slice tracer with transition ring buffer, park detection,
+state dumps, scripted pokes/presses). Raw run outputs: spike/m2-run1..5.txt.
+
+=====================================================================
+1. THE FROZEN SCREEN — IDENTIFIED: Chao Adventure TITLE SCREEN
+=====================================================================
+Milestone 1's framebuffer dumps were TRANSPOSED. Root cause found in libevmu:
+EvmuLcd_pixel() is declared in its header as (row, col) but the implementation
+(lib/source/hw/evmu_lcd.c) takes (x, y) — asserts x < 48, y < 32 — and the header
+comments themselves swap width/height. M1's harness called it (row, col) with
+y up to 47, reading the framebuffer transposed (and partly out of the LCD banks).
+Rendered correctly (x in [0,48), y in [0,32)), M1's "frozen frame"
+(out3/noinput-frame19.ppm) is, under the transpose transform, unmistakably:
+
+    CHAO            (large block letters, top half)
+    ADVENTURE       (small text inside a rounded box outline)
+    PUSH A          (prompt text, bottom)
+
+A second M1 frame (frame11) is the SEGA copyright screen ("(C) SEGA
+ENTERTAINMENT ... LTD. 1999"-style fragments). So the boot sequence is:
+boot emblem -> copyright screen -> TITLE SCREEN. The game was never stuck
+mid-boot; it reached its title screen and waited there, exactly as designed.
+Any future harness rendering MUST call EvmuLcd_pixel(lcd, x, y), x<48, y<32.
+
+=====================================================================
+2. THE "PARK" — IDENTIFIED: the title screen waits for A+B TOGETHER
+=====================================================================
+The two park addresses are the instruction AFTER a HALT in two helper routines
+inside Chao Adventure's own code (in emulated-BIOS mode the CPU executes the
+GAME file from flash offset 0, so these PCs are game-file offsets):
+
+  0x0153 helper ("wait for wake, then snapshot buttons"):
+    0155  SET1 P3INT.0        ; arm P3 interrupt submission
+    0157  SET1 PCON.0         ; PCON bit0 = HALT -> CPU sleeps
+    0159  CLR1 P3INT.0        ; <-- park address (98.5% of M1 samples)
+    015b  BN  P3.6 -> 0x195   ; MODE pressed (active-low) -> exit-to-menu path
+    015e  BP  P7.0 -> 0x195
+    0161  BP  P3.7 -> 0x17c   ; SLEEP not pressed -> skip sub-wait
+    0164  CALL 0x1ab          ; SLEEP debounce sub-wait
+    017c  ...                 ; snapshot P3 into game vars [0x18]=current,
+                              ; [0x17]=pressed-edge mask (RAM bank 1)
+    018a  RET
+  0x0168 helper ("sleep until tick counter [0x11] changes") — same HALT
+  pattern at 0x016c, park address 0x016e. The counter is incremented by the
+  game's base-timer ISR (flash 0x130: calls HLE TIMER_EX at ROM 0x130, then
+  INC [0x011], CALL 0x08c, DEC/[0x75] bookkeeping, CLR1 BTCR.1, RETI).
+
+trace2 observation of the parked machine (m2-run2.txt): the CPU wakes on every
+base-timer interrupt (vector 0x001b -> ISR 0x0130; HALF_SEC system var toggles;
+date/time in bank 0 is set, DATE_SET=0xff, and advancing), runs the 0x153
+helper's post-HALT checks, snapshots the buttons, returns to its caller, and
+re-halts. SFRs at park: PCON=0xfd (HALT set), IE=0xff, P3INT=0xfd (P3 IRQ
+fully armed), P3DDR=0x00, P3 latch=0xff. Nothing is wedged; it is a healthy
+idle loop waiting for a button condition.
+
+THE CONDITION — the title-screen caller loop (game file offsets):
+    08fd  CALL 0x153              ; sleep one wake cycle, snapshot buttons
+    08ff  BP  [0x018].4 -> 0x08fd ; loop while A  (bit 4) is RELEASED (1)
+    0902  BP  [0x018].5 -> 0x08fd ; loop while B  (bit 5) is RELEASED (1)
+    0905  CALLF 0x2cc9            ; both pressed -> PROCEED
+    0908  BRF  0x193d
+P3 bit map (libevmu evmu_sfr.h): Up0 Down1 Left2 Right3 A4 B5 Mode6 Sleep7,
+active-low (0 = pressed). [0x18] is the raw P3 snapshot. The loop therefore
+exits ONLY when A AND B are held SIMULTANEOUSLY — despite the "PUSH A"
+prompt. (Same hidden A+B start VMU-2 found in Mini VMU Tetris.)
+
+EXPERIMENTS (all on the image copy, emulated BIOS, pin d6f31e4):
+- A alone at the title (0.4 s pulses, trace2 run 3): CPU takes the P3 IRQ,
+  snapshots update, game stays on title. No frame change. As the code predicts.
+- A+B held 2 s at the title (trace2 run 4): at the first sample after the
+  press, PC leaves the loop into game code (0x19xx-0x23xx); the framebuffer
+  starts changing continuously (walking-scene animation, alternating frame
+  hashes abdeb131.../b282efc2...). The game stays in its running loop after
+  the buttons are released. Reproduced again in the plain harness (A+B 6-8 s:
+  title clears, game proceeds) — 3 independent reproductions total.
+- Extended play (trace2 run 5: A+B start, Right hold, two A taps): frames
+  evolve through many distinct screens (animated scene -> static event
+  screen -> a two-line text message screen with a small icon, consistent
+  with a Chao Adventure greeting/event card). Input delivered during play
+  while frames kept evolving; game responsive.
+- MODE tap at the title (harness): screen goes blank and stays blank — the
+  0x195 path waits for Mode release, then branches to flash 0x1f0 = EXIT_EX.
+  EvmuRom_callBios_ does NOT implement EXIT_EX (nor SLEEP_EX — it logs
+  "Unimplemented!"). On the emulated BIOS there is no BIOS menu to exit to,
+  so the session simply ends on a blank screen. Not a wedge of the emulator
+  (harness kept running and saved normally), but VMU-3 must treat Mode as an
+  app-level "exit Play VMU" action, not a gamepad input.
+
+WHY MILESTONE 1 MISSED IT: M1 reported A+B taps and 1 s holds produced "zero
+framebuffer or PC changes". That result could NOT be reproduced in this
+milestone — A+B works deterministically. M1's scripts are no longer on disk
+to audit. Contributing factors identified: (a) M1's frame evidence was
+transposed (LCD API misuse above), making its frame comparisons unreliable;
+(b) its button sweeps included Mode, which at the title screen takes the
+EXIT_EX path and ends the session on a blank screen — any A+B pressed after
+a Mode press in the same run would show nothing. Stated honestly: the exact
+M1 script/timing flaw is unproven; the positive A+B result is proven 3x.
+
+=====================================================================
+3. ALTERNATE libevmu VERSIONS — INCOMPLETE (blocked, see below)
+=====================================================================
+- Default branch (libgimbal-refactor) HEAD IS the pin: d6f31e4. So "current
+  master/default" == the version that works. Nothing newer to test there.
+- Tag v1.6.1 (568a6da): cloned + checked out into vmu-research/libevmu-v161,
+  but its libgimbal submodule uses a relative URL (../../open-source/
+  libgimbal.git) that resolves to a nonexistent GitHub repo, so the
+  submodule (needs libgimbal c86fa14; the pin uses gyrovorbis/libgimbal
+  550a9fc) could not be fetched and v1.6.1 never built.
+- Branch master (52de3cd, 2022-11-07): checked out into
+  vmu-research/libevmu-master. It predates the libgimbal API entirely
+  (libGyro submodule, also unfetchable here); the current harness cannot
+  build against it without a rewrite.
+- At that point an execution-risk security check flagged the fresh clone
+  content, and per policy NO further running/cloning/building of those
+  clones was done. The v1.6.1/master harness tests are therefore NOT
+  completed. They are also no longer decision-relevant: the pin — which is
+  upstream's current default-branch HEAD — runs the game (section 2).
+  The two clone directories were left in place, unbuilt.
+
+=====================================================================
+4. PATCH — NONE NEEDED
+=====================================================================
+No HLE gap blocks play: Chao Adventure boots, starts (A+B), animates, and
+advances through multiple screens under the emulated BIOS at the pin.
+No patch was written; Tetris regression re-check is therefore moot (and the
+VMU-2 Tetris control stands: same harness/lib, A+B start, input-responsive).
+Known non-blocking gaps for VMU-3 to design around:
+  (a) EXIT_EX / SLEEP_EX unimplemented in the emulated BIOS -> Mode button
+      must be intercepted by the app (exit Play VMU), never passed through
+      as a plain gamepad press mid-session unless "exit game" is intended.
+  (b) Chao Adventure itself wrote NO flash during ~20 s of observed play
+      (saved images byte-identical to input) — it writes on game events;
+      the write path (FM_WRT_EX HLE + raw 128 KB write-out) is proven by
+      VMU-2's Tetris round-trip, but a Chao-triggered write is still
+      unobserved. VMU-3 should include a longer soak test.
+  (c) VMU-2's gates still apply: EvmuFileManager_save() is unimplemented
+      (use the raw write-out), and images MUST be pre-validated before
+      load (an unformatted all-0xFF image segfaults EvmuFileManager_load).
+
+=====================================================================
+5. VERDICT: GO for the full VMU-3 Android integration
+=====================================================================
+Milestone 1's NO-GO was a misdiagnosis. There is no boot park: Chao
+Adventure on Xue's real Sonic Adventure VMU image boots under libevmu's
+emulated BIOS (pin d6f31e4, upstream's current default HEAD), shows its
+title screen, and waits there for A+B pressed together — its actual start
+input, despite the "PUSH A" prompt. With A+B it starts, animates, accepts
+further input, and progresses through multiple game screens. The full
+VMU-3 Android integration (Play VMU mode in XD, gated on VMU-2's
+pre-validation + raw write-out) can proceed. Remaining options question
+(real-BIOS toggle) is moot: no BIOS file is needed for this game.

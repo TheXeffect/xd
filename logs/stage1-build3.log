@@ -1,0 +1,97 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/.gradle-home/combined-truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources
+> Task :flycast:packageDebugResources
+> Task :flycast:processDebugNavigationResources FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':flycast:processDebugNavigationResources'.
+> Could not resolve all files for configuration ':flycast:debugRuntimeClasspath'.
+   > Could not resolve androidx.documentfile:documentfile:1.0.1.
+     Required by:
+         project ':flycast'
+      > Could not resolve androidx.documentfile:documentfile:1.0.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.0.1/documentfile-1.0.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.0.1/documentfile-1.0.1.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.core:core-ktx:1.9.0.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1
+      > Could not resolve androidx.core:core-ktx:1.9.0.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.9.0/core-ktx-1.9.0.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.9.0/core-ktx-1.9.0.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.lifecycle:lifecycle-runtime:2.5.1.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.activity:activity:1.6.0
+      > Could not resolve androidx.lifecycle:lifecycle-runtime:2.5.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.5.1/lifecycle-runtime-2.5.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.5.1/lifecycle-runtime-2.5.1.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.lifecycle:lifecycle-viewmodel:2.5.1.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.activity:activity:1.6.0
+      > Could not resolve androidx.lifecycle:lifecycle-viewmodel:2.5.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.5.1/lifecycle-viewmodel-2.5.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.5.1/lifecycle-viewmodel-2.5.1.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.activity:activity:1.6.0
+      > Could not resolve androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.5.1/lifecycle-viewmodel-savedstate-2.5.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.5.1/lifecycle-viewmodel-savedstate-2.5.1.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.annotation:annotation-experimental:1.3.0.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.core:core:1.9.0
+      > Could not resolve androidx.annotation:annotation-experimental:1.3.0.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.3.0/annotation-experimental-1.3.0.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.3.0/annotation-experimental-1.3.0.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.lifecycle:lifecycle-process:2.4.1.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.emoji2:emoji2:1.2.0
+      > Could not resolve androidx.lifecycle:lifecycle-process:2.4.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.4.1/lifecycle-process-2.4.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.4.1/lifecycle-process-2.4.1.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.lifecycle:lifecycle-livedata-core:2.3.1.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.fragment:fragment:1.3.6
+      > Could not resolve androidx.lifecycle:lifecycle-livedata-core:2.3.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.3.1/lifecycle-livedata-core-2.3.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.3.1/lifecycle-livedata-core-2.3.1.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+   > Could not resolve androidx.lifecycle:lifecycle-common:2.4.0.
+     Required by:
+         project ':flycast' > androidx.appcompat:appcompat:1.6.1 > androidx.savedstate:savedstate:1.2.0
+      > Could not resolve androidx.lifecycle:lifecycle-common:2.4.0.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.4.0/lifecycle-common-2.4.0.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.4.0/lifecycle-common-2.4.0.pom'.
+               > The server may not support the client's requested TLS protocol versions: (TLSv1.2, TLSv1.3). You may need to configure the client to allow other protocols to be used. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:gradle_system_properties in the Gradle documentation.
+                  > (bad_certificate) PKIX path validation failed: java.security.cert.CertPathValidatorException: signature check failed
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 9s
+3 actionable tasks: 3 executed
+BUILD_EXIT=1

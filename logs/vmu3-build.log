@@ -1,0 +1,206 @@
+XD VMU-3 — Play VMU mode (libevmu integration) — candidate build log
+====================================================================
+Date: 2026-12-24. Go given by Xue ~13:20 CST ("go, don't wait for me —
+when it's ready just build it"). Builds on the VMU-1 study, the VMU-2
+spike and the VMU-3 Milestones 1/2 (see VMU_EMU_PLAN.md; Milestone 2
+verdict: GO). Deliverable: ~/workspace/your_files/XD-VMU3-candidate.apk
+(NOT XD.apk — that file is owned by the Stage 8 build; see "Merge still
+owed" below).
+
+WHAT WAS INTEGRATED
+-------------------
+- libevmu (gyrovorbis/libevmu, MIT, pinned d6f31e4ebc8cb897369e2626f23f65d568dcf874,
+  with libgimbal 550a9fc) vendored into the tree at
+  shell/android-studio/flycast/src/main/jni/libevmu/ and built as a
+  static library, linked into libflycast.so from jni/src/CMakeLists.txt
+  with -DEVMU_RESULT_ERROR_ASSERT=OFF (with it ON, libevmu aborts the
+  process on API errors instead of returning them).
+- New native bridge: jni/src/vmu_emu_jni.cpp — session lifecycle
+  (start/stop/update), LCD readback, gamepad bitfield writes, image
+  pre-validation, raw 128 KB write-out persistence, DC-game interlock.
+- JNIdc.java: vmuEmuStart/Stop/IsActive/Update/CopyPixels/SetButtons/
+  LastError/GameName native declarations.
+- VmuPresentation.java: a third bottom-screen button "Play VMU" (same
+  size and Dreamcast-controller theme as SETTINGS / VMU SCREEN, yellow
+  accent), a status line, and a touch pad row (D-pad, A, B, Sleep)
+  shown only in play mode. While a session runs, the pixel source of
+  the existing Stage 5 render pipeline (ghosting -> color LUT ->
+  upscale -> pattern) switches from Flycast's passive vmu_lcd_data to
+  the emulated VMU's LCD, so all VMU Screen effects apply unchanged.
+- NativeGLActivity.java: dispatchKeyEvent/dispatchGenericMotionEvent
+  forward controller input to the Presentation while Play VMU is
+  active (and consume it); stock routing otherwise.
+
+BASE TREE STATE (IMPORTANT)
+---------------------------
+The task brief said to base the copy on vc13 because Stage 8 builds in
+flycast/. By the time the copy was made (2026-12-24 ~19:25 UTC), the
+flycast/ tree ALREADY contained Stage 8's completed source changes:
+build.gradle.kts versionCode 14, drawDreamcastMenuBackground fully
+removed from core/ui/gui.cpp (grep count 0, no dangling
+DreamcastMenuBackground references anywhere in core/ or shell/), and a
+built vc14-sized flycast-debug.apk (16,294,585 B) in the tree's build
+outputs from 18:39 UTC. ~/workspace/your_files/XD.apk was still vc13 —
+Stage 8's own delivery had not landed there yet.
+Decision: the VMU-3 copy (flycast-vmu3/) was made from the tree AS
+FOUND (vc13 + Stage 8's changes), and versionCode was bumped 14 -> 15
+for the candidate. Reconstructing pristine vc13 source was not
+reliably possible (Stage 7's menu-background source no longer exists
+anywhere as source). Consequence: the candidate already includes
+Stage 8's black-background restoration; whether it includes Stage 8's
+final right-stick-camera fix depends on whether that fix was already in
+the tree at copy time (the tree showed no file edits after 18:31 UTC).
+The merge steps below include the re-check that is still owed.
+
+HOW PLAY VMU IS ENTERED / EXITED
+--------------------------------
+- Enter: bottom screen -> "Play VMU" button (visible whenever the VMU
+  Presentation is up, i.e. at the library/idle screen). The app scans
+  XD's home folder for *vmu_save_*.bin images, ordered: per-game A1
+  images (newest first — Xue's Chao lives in the Sonic Adventure
+  per-game A1), then plain vmu_save_A1.bin, then other slots. The
+  native side pre-validates each candidate (exact 131072 bytes, root
+  block not blank, directory sanity: known file types 0x33/0xCC, at
+  least one file) and loads the first image that contains a GAME file;
+  if none has one, it boots the first loadable image (BIOS menu/clock)
+  and the status line says so. Entry is REFUSED while a Dreamcast game
+  is loaded (error shown on the status line).
+- While playing: the LCD updates through the normal 100 ms poll;
+  native advances the emulation by real elapsed time in ~1/60 s
+  slices (catch-up capped at 100 ms per poll).
+- Exit (saves first, then releases the image): "Exit VMU" button,
+  Start on the controller, Presentation dismissal (display removed /
+  app teardown path), or automatically when a DC game is started —
+  a native Event::Start/Event::Resume listener force-saves and
+  releases the session before the game runs, and the UI leaves play
+  mode on its next poll. Progress is also autosaved every 15 s during
+  a session, so an outright app kill loses at most ~15 s.
+- Mode: there is deliberately NO Mode gamepad input. EXIT_EX is
+  unimplemented in libevmu's emulated BIOS and a real Mode press
+  blanks the session (Milestone 2 finding), so Exit/Start IS the Mode
+  action, handled at the app layer.
+- Known reachability gap (candidate-stage): the Stage 5 behavior
+  dismisses the Presentation when a DC game stops, so after a DC game
+  session the Play VMU entry is available again only after an app
+  restart (cold start shows the Presentation). To be smoothed out at
+  merge (e.g. re-show the Presentation in idle mode on game stop).
+
+CONTROL MAPPING
+---------------
+VMU gamepad bitfield (P3, active-low inside the core; the JNI layer
+takes a simple pressed-mask): 1=Up 2=Down 4=Left 8=Right 16=A 32=B
+64=Sleep.
+- Physical controller (forwarded by NativeGLActivity only while play
+  mode is active): D-pad -> VMU D-pad (key events; analog HAT motion
+  events also mapped), A -> A, B -> B, Select/Back -> Sleep,
+  Start -> exit Play VMU (the app-layer Mode action, see above).
+- Touch pad on the bottom screen: ◀ ▲ ▼ ▶, A, B, Sleep buttons
+  (press-and-hold semantics via touch down/up).
+- Chao Adventure's title screen waits for A+B TOGETHER despite its
+  "PUSH A" prompt (Milestone 2) — the touch pad and the controller
+  both support holding A and B at once.
+- Buzzer: not wired (silent) in this candidate — noted as a polish
+  item, not a blocker.
+
+PERSISTENCE
+-----------
+- Save = raw 128 KB write-out of the emulated flash through
+  EvmuIMemory_readBytes (EvmuFileManager_save is declared but
+  unimplemented at the pin), written to <image>.vmu3tmp and renamed
+  over the original image, on exit and every 15 s during play.
+- Xue's original image ~/workspace/user/files/MK-51000_vmu_save_A1_0_47fc.bin
+  was NEVER modified or loaded by the app work — all harness work used
+  copies; sha256 re-verified at the end of this stage (see below).
+
+SOAK / PERSISTENCE CHECK (in-harness, on a copy of Xue's real image)
+--------------------------------------------------------------------
+Harness: vmu-research/spike/soak.c (new this stage), 720 emulated
+seconds of scripted Chao Adventure play (A+B hold to start at t=6-8 s,
+then a deterministic wander/interact script), full-flash diff every
+5 emulated seconds, raw write-out + reload verification at the end.
+Result (soak-run.log, 2026-12-24 ~19:31 UTC):
+- Game booted and played the whole 12 minutes: 2,880 frames sampled,
+  247 changed (animation + idle loop).
+- FLASH WRITE OBSERVED: YES — at t=70 s (shortly after game start and
+  the first interactions) the game itself changed 3 bytes at file
+  offsets 12290/12292/12293, inside the SONICADV__VM GAME file's own
+  blocks (block 24). No further changes over the remaining ~11 minutes
+  of scripted wandering.
+- Write-out + reload: PASS — the saved image reloads with all 3 files
+  intact (SONICADV_INT, SONICADV__VM, SONICADV_ALF) and its flash is
+  byte-identical to the final in-session flash (0 bytes differ); the
+  3 game-written bytes are present in the reloaded image.
+- Honest limit: no SONICADV_ALF (Chao data) change was observed — the
+  scripted wandering cannot be shown to have completed a Chao-raising
+  event (fruit eaten, race finished, etc.). What is proven: the game
+  writes flash during play, and the write-out/reload path preserves
+  writes byte-exactly. A Chao-stat change specifically is for Xue's
+  on-device play to confirm.
+
+BUILD + VERIFICATION
+--------------------
+Built 2026-12-24 with build-vmu3.sh (assembleDebug, shared
+~/.gradle-home, --max-workers=1) in the flycast-vmu3/ copy: BUILD
+SUCCESSFUL in 13m 40s (the build waited out a long cell-wide memory
+crunch first; only warnings, from libevmu's legacy C++ wrappers).
+Deliverable: ~/workspace/your_files/XD-VMU3-candidate.apk
+  size:   16,876,851 B
+  sha256: 6cbcc2675e7ac36b766e28f7d95cf241fecbc8ab1615d0601e7369fb169a3089
+  aapt2:  package com.xue.xd, versionCode 15, versionName
+          v2.7-126-gb515623c6, application-label "XD",
+          native-code 'arm64-v8a' (only)
+  apksigner: V2 signer CN=Pepper Mini, cert SHA-256
+          68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+          (peppermini — installs in place over vc13/vc14)
+Carry-over verified in the APK: 923 assets/cheats entries; triangle
+adaptive icon (Stage 5); libflycast.so contains the VMU-3 JNI entry
+points (Java_..._JNIdc_vmuEmuStart etc.) and the "XD-VMU3" log tag,
+plus the Stage 7 "On-Screen Touch Controls" and "Right Stick Camera"
+strings. Widescreen default ON and the VMU Presentation + effects are
+inherited unchanged from the tree.
+Xue's original image re-verified at the end of the stage:
+sha256 c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90
+— UNCHANGED.
+
+MERGE STILL OWED WITH STAGE 8 (before this ships as mainline XD.apk)
+--------------------------------------------------------------------
+UPDATE at delivery: Stage 8 delivered XD.apk vc14 at 20:08 UTC, and
+the re-check in item 1 has effectively been done — see below. What
+remains owed is the formal ship step (item 2's change set is the
+record if the main tree moves again first) and items 3/4.
+1. DONE (evidence): diff -rq of flycast/core vs flycast-vmu3/core
+   shows ONE differing file, core/version.h, and only in its generated
+   BUILD_DATE stamp — the candidate's core is otherwise byte-identical
+   to Stage 8's final core (black-background restoration AND the
+   right-stick-camera fix included). diff -rq of the shell src tree
+   shows the only differences are exactly the VMU-3 change set (item
+   2). No main-tree source file was modified after the ~19:25 UTC
+   snapshot. So no re-base is needed for THIS candidate; if the main
+   tree changes again before shipping, re-apply item 2 and rebuild.
+2. The VMU-3 change set itself (for re-application): vendored
+   jni/libevmu/ (new directory), jni/src/vmu_emu_jni.cpp (new file),
+   jni/src/CMakeLists.txt (source + libevmu link block),
+   emu/JNIdc.java (VMU-3 natives), VmuPresentation.java (Play VMU
+   mode), NativeGLActivity.java (input forwarding),
+   build.gradle.kts (versionCode bump).
+3. Resolve the Play VMU reachability gap noted above (re-show the
+   Presentation in idle mode after a DC game stops) or accept it.
+4. Device-check on the Thor: LCD orientation of the emulated VMU
+   (the candidate feeds libevmu's LCD through the same Stage 5 Y-flip
+   pipeline as Flycast's framebuffer; if Chao appears flipped, the fix
+   is to skip the flip for the play-mode source only).
+
+PROVEN vs UNPROVEN
+------------------
+Proven in the sandbox: libevmu boots Chao Adventure on Xue's real
+image and plays it with working input (Milestones 1/2 + this stage's
+soak); the game writes flash during play and the raw write-out +
+reload preserves it byte-exactly; the integration compiles and links
+into XD and the candidate APK is built, badging- and signer-verified
+with all vc13 carry-over confirmed (above).
+Unproven until Xue's Thor test: the candidate APK's on-device behavior
+end to end — Play VMU entry from the bottom screen, LCD orientation
+(see merge item 4), controller forwarding focus behavior on the Thor,
+touch pad feel, in-game Chao progress persisting across an exit and a
+later DC-game VMU read, and performance of the 100 ms poll cadence
+with ~1/60 s emulation slices.

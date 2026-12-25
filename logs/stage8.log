@@ -1,0 +1,196 @@
+XD Stage 8 — menu background reverted to stock black; right-stick camera
+moved to the Android JNI input path. Built 2026-12-24 on top of Stage 7
+(vc13). Xue's vc13 device test (AYN Thor, 2026-12-24) reported:
+  (1) the Stage 7 animated colored Dreamcast menu background is disliked
+      ("this color one sucks") — revert to the stock plain black menu;
+  (2) the right-stick camera STILL does nothing in Sonic Adventure with
+      an Xbox controller and a clean Flycast mapping (no spin, triggers
+      behave, "Right Stick Camera" toggle present and ON) — same as
+      vc11/vc12.
+
+======================================================================
+ITEM 1 — Menu background reverted (Stage 7 item 1 fully removed)
+======================================================================
+- core/ui/gui.cpp: drawDreamcastMenuBackground() and its comment block
+  deleted; gui_display_content() no longer calls it, no longer zeroes
+  the ##main window bg alpha, and no longer pushes a transparent
+  ChildBg for the library child. The Stage 7 `#include <cmath>` it
+  needed is also removed. `git diff` vs upstream now shows ONLY the
+  Stage 6 changes in gui.cpp (gui_show_settings + Android top-Settings
+  removal) — i.e. the menu/library background is byte-for-byte the
+  vc12/stock rendering path again: plain theme background (black with
+  the default theme).
+- core/cfg/option.cpp / option.h: config::DreamcastMenuBackground
+  ("rend.DreamcastMenuBackground") declaration and definition removed.
+  (A leftover rend.DreamcastMenuBackground key in an existing emu.cfg
+  is simply ignored by Flycast's cfg loader.)
+- core/ui/settings_video.cpp: the "Dreamcast Menu Background" checkbox
+  removed; the file is back to stock + nothing (git diff empty).
+- Verified in the shipped libflycast.so: no "DreamcastMenuBackground"
+  string/symbol anywhere; gui.cpp.o has zero Dreamcast-background
+  symbols. No replacement animation, no new theme work.
+
+======================================================================
+ITEM 2 — Right-stick camera: ROOT CAUSE of the 6.1 failure, and fix
+======================================================================
+CONFIRMED ROOT CAUSE: Stage 6.1's SDL-layer sampler was never compiled
+into the Android build. It is not a logic bug — the code does not exist
+in the shipped APK, so it could never have produced camera movement on
+the Thor, regardless of probing windows or guards.
+
+Evidence:
+1. Top-level CMakeLists.txt:519 wraps the ENTIRE SDL block in
+   `if(NOT ANDROID AND NOT IOS)`. Inside that block, line 577
+   (`target_compile_definitions(... USE_SDL USE_SDL_AUDIO)`) and
+   line 578 (`add_subdirectory(core/sdl)`) are what would build
+   core/sdl/sdl.cpp and core/sdl/sdl_gamepad.cpp. For Android neither
+   happens: USE_SDL is undefined and the core/sdl sources are not part
+   of the build.
+2. Build-tree proof: in the Android CMake build directory
+   (shell/android-studio/flycast/.cxx/Debug/5k5i2b72/arm64-v8a/
+   CMakeFiles/flycast.dir/) the ONLY SDL object file is
+   core/wsi/sdl.cpp.o (window-system glue, unrelated). There is no
+   core/sdl/sdl.cpp.o and no core/sdl/sdl_gamepad.cpp.o — Stage 6.1's
+   SDLGamepad::pollStickCamera() / UpdateStickCamera() were never
+   compiled, in vc12 or vc13.
+3. Shipped-binary proof: strings on vc13's libflycast.so contains no
+   "gamecontrollerdb", no SDL joystick log strings, nothing from
+   core/sdl/sdl_gamepad.cpp.
+4. Even the call site was dead: os_UpdateInputState()
+   (core/oslib/oslib.cpp:490-497) calls input_sdl_handle() only
+   `#if defined(USE_SDL)` — never on Android.
+5. Why nobody noticed: GamepadDevice::setStickCameraX() and the
+   Stage 6 max() combine live in core/input/gamepad_device.cpp, which
+   IS platform-independent and IS in the Android build — so the toggle,
+   the settings checkbox and the trigger plumbing all genuinely existed
+   on device. Only the FEEDER was missing. The 6.1 stage log's claim
+   that the fix was in the build was wrong; the sandbox verification at
+   the time checked source and options strings, not which translation
+   units the Android build actually compiles.
+
+Where Android gamepad input ACTUALLY flows (traced end to end):
+  Xbox pad MotionEvent
+  -> BaseGLActivity.onGenericMotionEvent (BaseGLActivity.java:284)
+     iterates every SOURCE_CLASS_JOYSTICK MotionRange of the device
+  -> BaseGLActivity.processJoystickInput (BaseGLActivity.java:277-282)
+     normalizes the float axis value with the range's min/range into
+     -32768..32767 (full axis rest = ~0; half axis rest = -32768)
+  -> InputDeviceManager.axisEvent (InputDeviceManager.java:232)
+  -> JNI Java_..._InputDeviceManager_joystickAxisEvent
+     (shell/android-studio/flycast/src/main/jni/src/android_input.cpp)
+  -> AndroidGamepadDevice::gamepad_axis_input(axis, value)
+     (core/input/gamepad_device.cpp, through the user InputMapping)
+  -> joyx/joyy/joyrx/joyry, physLt/physRt -> lt[]/rt[] -> maple.
+Buttons take the sibling route (onKeyDown -> buttonEvent -> JNI
+joystickButtonEvent -> gamepad_btn_input). Devices are created by
+InputDeviceManager.createDevice, which reports each device's full axes
+(min < 0) and half axes (min == 0) to the AndroidGamepadDevice
+constructor via JNI joystickAdded. Xue's buttons, left stick and
+physical triggers all work in-game through this route — it is live
+during gameplay; SDL never sees a single Android gamepad event because
+the app is a custom NativeGLActivity, not SDLActivity, and SDL isn't
+even linked for input.
+
+THE FIX (at the layer where the input actually flows):
+- shell/.../jni/src/android_gamepad.h — AndroidGamepadDevice now
+  identifies its own right-stick X axis in its constructor, from the
+  full/half axis lists Android reported for the device, using the same
+  selection rules as its own DefaultInputMapping: AXIS_Z normally;
+  AXIS_RX when AXIS_Z/AXIS_RZ are the half-axis triggers instead;
+  AXIS_Z stays when triggers are AXIS_BRAKE/AXIS_GAS (the usual Xbox
+  pad layout — so for Xue's controller the camera axis is AXIS_Z).
+  The axis must be a FULL axis (rest = 0); a half axis resting at
+  -32768 is a trigger and can never qualify — this replaces 6.1's
+  rest-window probing and constant-value guard with information the
+  OS states up front. New method stickCameraAxisInput(axis, value)
+  feeds GamepadDevice::setStickCameraX() when the axis matches.
+- shell/.../jni/src/android_input.cpp — joystickAxisEvent now calls
+  device->stickCameraAxisInput(key, value) for every axis event, IN
+  ADDITION TO (not instead of) the stock gamepad_axis_input mapped
+  path. The feed is therefore independent of the user InputMapping:
+  remapping, leftover bindings or an empty mapping can neither break
+  it nor feed it a trigger axis (the vc11/vc12 failure modes).
+  joystickRemoved zeroes the contribution (setStickCameraX(0)) before
+  unregistering, so a disconnect mid-hold can't latch the camera.
+- core/input/gamepad_device.cpp/.h — NO behavior change: the Stage 6
+  plumbing was re-verified in the current tree and is correct
+  (physLt/physRt written by the mapped trigger path at
+  gamepad_device.cpp:449-454 and :209-217; applyTriggers() at :68-72
+  max()-combines with stickLt/stickRt; setStickCameraX at :80-108
+  reads config::RightStickCamera live, applies the 22% dead zone +
+  rescale, stick left -> LT, stick right -> RT, centered = exactly 0).
+  Only the comments were updated to describe the Stage 8 feed (they
+  still claimed the SDL layer feeds it). The SDL sampler itself is
+  left in place for desktop builds, where SDL genuinely is the input
+  path (input_sdl_handle is the desktop input loop).
+- Guarantees kept: stick and triggers untouched => the only values
+  ever fed are ~0 at rest => contribution exactly 0 and lt[]/rt[]
+  exactly 0; physical triggers keep working through the unchanged
+  max() combine, including while the stick is held; toggle "Right
+  Stick Camera" (Settings > Controls, config::RightStickCamera,
+  default ON) still gates inside setStickCameraX; direction
+  convention unchanged (stick right -> R trigger). Nothing in the
+  trace suggested the convention is inverted on Android: AXIS_Z
+  positive = stick right on Android's standard gamepad layout, and
+  setStickCameraX maps positive -> RT, same as before.
+
+Binary verification of the fix in THIS build (not just source):
+- android_input.cpp.o (build tree) has an undefined reference to
+  _ZN13GamepadDevice15setStickCameraXEi (GamepadDevice::setStickCameraX)
+  — the new JNI feed call; gamepad_device.cpp.o defines it (T) and
+  references config::RightStickCamera.
+- Shipped libflycast.so strings: config::RightStickCamera and
+  config::VirtualGamepadEnabled present (Stage 7 touch toggle intact),
+  DreamcastMenuBackground absent (Item 1).
+
+Honest limits: there is no Thor/adb in the sandbox, so the fix is
+proven at the source, build-graph and object levels, not on device.
+What could still differ on hardware: if Xue's Xbox pad (or the Thor's
+Bluetooth stack) reports its right stick on a non-standard axis pair,
+the constructor's rules pick the axis the same way Flycast's own
+default mapping does — if the stock right stick (DC axis 2) works in
+any game that uses it, the same axis now also drives the camera. The
+device test below settles it.
+
+======================================================================
+Deliverable & verification
+======================================================================
+Build: script build-stage8.sh — BUILD SUCCESSFUL in 7m 55s,
+GRADLE_EXIT=0 (full log logs/stage8-build.log).
+Deliverable: ~/workspace/your_files/XD.apk — 16,294,585 B,
+sha256 0ff47da630899106cef56088bc42781bf80a8aae4ef99f0c8976fa49b82f576d
+- aapt2 badging: package com.xue.xd, label XD, versionCode 14,
+  versionName v2.7-126-gb515623c6, minSdk 21, targetSdk 36,
+  native-code arm64-v8a only.
+- apksigner verify OK, signer SHA-256
+  68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+  (peppermini) — in-place update over vc13.
+- Carry-over verified in the APK: 923 assets/cheats entries; triangle
+  launcher icon resources (mipmap-anydpi ic_launcher + foreground/
+  background drawables); Stage 7 touch-controls toggle present
+  (config::VirtualGamepadEnabled in .so); VMU Presentation + effects,
+  bottom-screen buttons, Widescreen default ON — untouched sources.
+
+Files changed in Stage 8:
+  core/ui/gui.cpp                     (background feature removed)
+  core/cfg/option.cpp, option.h       (DreamcastMenuBackground removed)
+  core/ui/settings_video.cpp          (checkbox removed)
+  shell/.../jni/src/android_gamepad.h (right-stick X identification +
+                                       stickCameraAxisInput)
+  shell/.../jni/src/android_input.cpp (camera feed in joystickAxisEvent;
+                                       zero-on-disconnect)
+  core/input/gamepad_device.cpp/.h    (comments only — no behavior change)
+  shell/android-studio/flycast/build.gradle.kts (versionCode 13 -> 14)
+
+Device test checklist (Xue's Thor):
+- Library/menu background is the stock plain black again; no Settings
+  > Video "Dreamcast Menu Background" entry anymore.
+- Sonic Adventure, Xbox controller: hands off everything = camera
+  perfectly still, no trigger reading pressed.
+- Right stick left/right rotates the camera proportionally and stops
+  when the stick centers.
+- Physical L2/R2 still work, including while the stick is held.
+- "Right Stick Camera" toggle (Settings > Controls) OFF = stick does
+  nothing; ON = camera back, live.
+- Regression: bottom SETTINGS button, cheats list in-game, VMU bottom
+  screen + effects, touch-controls toggle, Widescreen default.

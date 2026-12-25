@@ -1,0 +1,161 @@
+# VMU-3 Milestone 1 — Chao Adventure on Xue's real VMU image (harness verification)
+
+Date: 2026-12-24 · Harness: ~/workspace/flycast-inspect/vmu-research/spike/ (VMU-2 harness,
+extended with SPIKE_CHAO / SPIKE_CHAO2 input scripts + Up/Sleep wiring)
+libevmu pin: d6f31e4ebc8cb897369e2626f23f65d568dcf874 + libgimbal 550a9fcf802895e29dcedd21635721cf6d483d66
+flycast/ tree: NOT touched. No APK built. Uploaded original: NOT modified (work done on copies).
+
+## VERDICT: NO-GO for the full VMU-3 Android integration — until the park below is understood.
+
+Chao Adventure does NOT become playable on this image under libevmu's emulated BIOS at the
+pinned commit. The image is valid and the GAME file is present; the BIOS boots; then execution
+parks in a tiny low-address loop with a frozen framebuffer and ignores every form of gamepad
+input. Details and evidence follow. A control run proves the harness itself is not the cause.
+
+## Input file
+
+~/workspace/user/files/MK-51000_vmu_save_A1_0_47fc.bin
+size 131072 bytes, sha256 c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90 (matches task spec)
+Working copies: spike/chao-a1-work.bin (inspect), chao-a1-run.bin / chao-a1-run2.bin / chao-a1-trace.bin (runs)
+
+## 1. Pre-validation (VMU-3 gate) — PASS
+
+harness inspect chao-a1-work.bin -> load result 1 (GBL_RESULT_SUCCESS), FAT listing:
+
+  #0 name='SONICADV_INT' type=51  sizeBlocks=10  firstBlock=199   (Sonic Adventure save data)
+  #1 name='SONICADV__VM' type=204 sizeBlocks=128 firstBlock=0     (GAME file)
+  #2 name='SONICADV_ALF' type=51  sizeBlocks=28  firstBlock=189   (Sonic Adventure A-Life / Chao data)
+  GAME file (EvmuFileManager_game): 'SONICADV__VM' (128 blocks)
+
+Type 204 = GAME, type 51 = data. 'SONICADV__VM' is the GAME file Sonic Adventure installs —
+Chao Adventure. 'SONICADV_ALF' is the A-Life file holding Xue's Chao data. Contents are exactly
+as expected for his per-game VMU A1 image (MK-51000, Per Game VMU A1).
+
+## 2. Boot under EMULATED BIOS — PARTIAL: boots, then parks at ~5 s
+
+bios type: 0 (EMULATED) in every run; no BIOS file present anywhere.
+No-input run (30 s, out3/noinput-run.txt), framebuffer hash timeline (48x32 LCD):
+
+  t=0.25s  fbhash=89c3777bbc3ac567  boot emblem screen (static to ~1.75 s)
+  t=2.00s  fbhash=e88246c40dc96319  screen change
+  t~2.25s  fbhash=30712a45a4199e2c  small-text screen (seen in chao2 run)
+  t=4.00s  fbhash=f6b210ab153279ed  screen change
+  t~5s on  fbhash=742078db8515eeeb  FROZEN — unchanged for the remaining 25 s (and 85 s in the 90 s run)
+           lit=438 pixels, sampled PC stuck at 0x0159
+
+PC trace (8 s emulated, 100 us steps, out: harness trace mode):
+  distinct PCs overall: 209 ; in last 0.5 s: 40
+  top PCs overall: 0x0159 = 56,975/80,000 samples (71%), 0x016e = 21,102
+  top PCs in last 0.5 s: 0x0159 = 4,927/5,000 samples (98.5%); the rest trickle through
+  0x0130-0x013f and 0x001b/0x008c (timer/HLE housekeeping)
+  Game-region code (0x11eb-0x121f) executes only briefly during the first seconds.
+
+So: the firmware boot sequence runs (emblem -> text screens), something in the 0x11xx-0x12xx
+region executes briefly, and by ~5 s the CPU settles into a two-address wait loop
+(0x0159 <-> 0x016e) and never leaves it. The frozen frame is a screen of large blocky
+glyph-like shapes (full ASCII render in section 6). Whether that screen is Chao Adventure's
+title, a firmware prompt, or an error screen could not be determined from the frame alone;
+what is certain is that nothing animates and nothing progresses from there.
+
+## 3. Scripted input — FAIL: no response to anything
+
+Run A (SPIKE_CHAO, 90 s, out3/chao-run.txt): A tap @6s, A tap @9s, Right hold @12-13s,
+A tap @15s, Left hold @18-19s, Down hold @21-22s, A tap @25s, B tap @28s, Up hold @32-33s,
+A tap @36s. Frame hash at every 0.25 s sample from t=5.75s to t=89.75s: 742078db8515eeeb
+("same" at all 336 samples). PC sample 0x0159 throughout. Zero effect from every press.
+
+Run B (SPIKE_CHAO2, 40 s, out3/chao2-run.txt): A early @1s, Mode @3s, Mode @5s, A @7s, A @10s,
+A+B @13-13.6s, Sleep @16s, Right hold @20-21s, A @24s, B @28s. Same frozen hash from ~5 s to
+40 s. Zero effect.
+
+Input delivery itself is proven good (see control run, section 5): the same bitfield writes
+on device->pGamepad (configured=255 in the logs) drive Tetris and Pac-Man in this harness.
+
+## 4. Round-trip — PASS mechanically, but vacuous for progress
+
+After each run the harness persisted via the proven raw 128 KB write-out
+(EvmuIMemory_readBytes on the FileManager; EvmuFileManager_save is unimplemented at the pin)
+and reloaded the written image in a fresh device:
+
+  reload(out3/chao-saved.bin) -> result 1
+  [roundtrip] file count: 3 — SONICADV_INT (51, 10), SONICADV__VM (204, 128), SONICADV_ALF (51, 28)
+  GAME file: 'SONICADV__VM' (128 blocks)  — identical to the input listing.
+
+However: sha256 of every saved image (noinput-saved, chao-saved, chao2-saved) is
+c6c3606bba6b953f43de7bd28e5baa06447553b4cc3711f9d333b2b1d25f4b90 — byte-identical to the
+input. Nothing was ever written to flash, because the game never ran. The round-trip proves
+the write-out/reload format path is sound; it does NOT prove Chao progress would persist,
+because no progress could be made.
+
+## 5. Control run — harness/input path is NOT the cause
+
+Same harness binary, same libevmu: out/tetris.bin (VMU-2's Tetris image), SPIKE_TETRIS, 12 s
+(out3/tetreg-run.txt). A+B @1.0s -> frame CHANGED at t=1.25s (game start); Right @2.5s ->
+frame CHANGED at t=2.75s. Input registers and games run. The Chao failure is specific to
+this image/game under the emulated BIOS at pin d6f31e4 — not a harness regression
+(the SPIKE_CHAO additions are env-gated and do not alter other modes).
+
+## 6. Frozen frame (t>=5 s, fbhash 742078db8515eeeb, 438 lit px) — ASCII render
+
+|.........................######.................|
+|..###########.##########.#..#...................|
+|.#...........#.........#.#..#...................|
+|#...#######....#####..#..#..#...................|
+|#..#########..##.#....#...##....................|
+|#.###########.##.#....#.........................|
+|#.###....####..####..#...#####..................|
+|#.##......###........#........#.................|
+|#.##......###.#####..#........#.................|
+|#.##......###.#####..#........#.................|
+|#.###....####.#...#..#...#####..................|
+|#.####...####.#####.#...........................|
+|#..###...###...###..#.....#..#..................|
+|.#............#.....#....#.#..#.................|
+|#.###########.####..#....#..#.#.................|
+|#.###########...###.#....#..#.#.................|
+|#.###########...###.#.....#..#..................|
+|#.....##......####..#...........................|
+|#.....##............#....######.................|
+|#.....##......#####.#......#....#...............|
+|#.....##......#####.#......#....................|
+|#.###########.#.#.#.#......#....................|
+|#.###########.......#....######.................|
+|#.###########.#####.#...........................|
+|.#.............####.#...........................|
+|#....########...#...#...........................|
+|#..##########.####..#...........................|
+|#.###########.#####.#...........................|
+|#.###..##.....#.....#...........................|
+|#.###..##.....#####.#...........................|
+|#.###..##.....#####.#.....#####.................|
+|#.###########.#.....#....#..#...................|
+
+Boot emblem frame (t=0.25 s, fbhash 89c3777bbc3ac567) and the ~3 s small-text frame are
+preserved as PPMs in spike/out3/ (noinput-frame03.ppm, noinput-frame11.ppm, noinput-frame19.ppm).
+
+## 7. Where it stops — precise statement
+
+Boot: OK (emulated BIOS, emblem + two further screens, brief game-region execution).
+Stop point: ~5 s after reset. CPU parked in a wait loop at PC 0x0159/0x016e (98.5% of samples),
+framebuffer frozen on the screen in section 6, no flash writes, no response to A / B / A+B /
+D-pad (all four) / Mode / Sleep, as taps or 1 s holds, early or late, across 40 s and 90 s runs.
+
+Not yet determined (next investigation, before any Android work):
+- What the parked loop is waiting for: a firmware subroutine behavior the emulated BIOS
+  HLEs incompletely for this (first-party, full-128-block) game, a clock/date condition,
+  or a button-interrupt path that polling P3 does not satisfy for this title.
+- Whether tag v1.6.1 / master behaves differently on this image than the d6f31e4
+  libgimbal-refactor pin (VMU-1 flagged the branch as mid-flight refactor).
+- What the frozen screen actually depicts (compare against Chao Adventure on a reference
+  emulator with a real BIOS — DreamPotato rates Chao Adventure 'basics work'; note it
+  requires a user-supplied BIOS dump, which Pepper does not provide).
+
+## 8. Verdict
+
+NO-GO for the full VMU-3 Android integration at this time. Milestone 1's pass criteria
+(Chao Adventure boots to a playable, input-responsive state on Xue's real image) are NOT met:
+the game does not get past its ~5 s park on this image with the pinned libevmu + emulated BIOS.
+Wiring the Play VMU UI now would ship a screen that freezes exactly where the harness does.
+Recommended next step is a desk investigation (v1.6.1/master retest + parked-loop call trace),
+NOT Android integration. All other VMU-3 gates from VMU-2 still stand (raw write-out
+persistence — re-verified here; image pre-validation — done here and passed).

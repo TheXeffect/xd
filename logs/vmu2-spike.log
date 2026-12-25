@@ -1,0 +1,124 @@
+VMU-2 SPIKE — libevmu headless proof (XD "Play VMU" project)
+Date: 2026-12-24. Scope: desktop harness only, no APK, flycast/ tree untouched.
+Work dir: ~/workspace/flycast-inspect/vmu-research/ (spike/harness.c + spike/CMakeLists.txt)
+
+=== VENDORED PIN (proof point 0) ===
+libevmu-vendored/ = libevmu @ d6f31e4ebc8cb897369e2626f23f65d568dcf874 (branch libgimbal-refactor,
+the plan's recommended pin — no fallback to v1.6.1 was needed for build/load/run).
+libgimbal submodule @ 550a9fcf802895e29dcedd21635721cf6d483d66; nested submodules:
+lz4 ce547e12, tiny-regex-c d245385e, tinycthread 6583ed71. LICENSE files intact.
+Build: CMake 3.28.3, gcc, Release, static lib target libLibElysianVMU. Harness builds
+through CMake so the GBL_CONFIG_* defines propagate. Spike builds libevmu with
+-DEVMU_RESULT_ERROR_ASSERT=OFF (errors return codes instead of aborting; keep this
+for VMU-3 too).
+API gotcha for VMU-3: GBL_RESULT_SUCCESS == 0x1 — an EVMU_RESULT of 1 means SUCCESS.
+Use the GBL_RESULT_SUCCESS() macro, never compare against 0.
+
+=== PROOF 1 — create / load / save / reload a VMU flash image: PASS ===
+harness make-image on DreamPotato's test asset tetris.vms (3,584 B):
+  EvmuFileManager_load -> result 1 (SUCCESS; the "Failed to find corresponding VMI
+  file!" stderr warning is benign — the VMI is synthesized from the VMS header).
+  Image written: spike/out/tetris.bin, exactly 131,072 bytes,
+  sha256 fc3e4abd1c0d4197dbd332342c38dfe8e5c397145525bc48ed2a38180627672c.
+  FAT listing: 1 file — GAME 'Mini VMU Tet', type=204, sizeBlocks=7, firstBlock=0,
+  headerOffset=1.
+  After a full gameplay run, the image was saved back out and reloaded in a fresh
+  device: parses identically, GAME file intact, and byte-identical sha256
+  (Tetris never writes flash, so equality is expected — the point is the
+  write-out/reload path is lossless).
+  BONUS real-world image: DreamPotato's ReadFiles_01.vmu (131,072 B, a real VMU
+  dump) loads and lists 7 files: Skies of Arcadia saves (S.ARCADIA001/002/003),
+  ICONDATA_VMS, VMUTOOL__OPT, ZOMBIE_U_SYS, and GAME file 'Pacman' (67 blocks).
+
+  GAP FOUND — EvmuFileManager_save() is declared in the public header but NOT
+  IMPLEMENTED at the pinned commit (undefined reference at link), and also absent
+  from tag v1.6.1's lib/source. Workaround proven in the harness: write the raw
+  128 KB image via EvmuIMemory_readBytes(EVMU_IMEMORY(device->pFileMgr), ...)
+  (capacity = 131072) — this is exactly the .bin format Flycast uses. VMU-3 must
+  use this write-out (or implement save) — small, known, not a blocker.
+
+=== PROOF 2 — boot a GAME under the emulated BIOS (no BIOS file): PASS ===
+No BIOS image exists anywhere in the sandbox; EvmuRom_biosType() = 0 = EMULATED
+for every run. On load+reset the core launches the image's GAME file itself:
+a 1 us-stepped PC trace of tetris.bin shows execution starting at the game's
+entry (flash 0x0000 'jmpf start' -> 0x0680, Tetris's start: label), through its
+init (0x0b10 subroutine range), into its wait loop. The HLE firmware path is
+exercised continuously: Tetris's base-timer handler calls BIOS TIMER_EX
+(ROM 0x130) on every tick and runs stably for 40+ emulated seconds.
+  helloworld.vms (DreamPotato CPU-test program): boots, draws its text pattern
+  (lit=63, fbhash 1a4ca3f35169dbb8), Mode press exits the program (PC -> 0x0000).
+  Pacman (GAME file inside the real ReadFiles_01.vmu): boots, title screen
+  animates on its own (fbhash 3e71ae653af8e8f6 -> 3b30d19f9066d143 ->
+  51c86fb6bd81c784 within the first second), A+B transitions to the maze screen
+  (lit=307). Sustained gameplay movement was not sampled for Pac-Man; Tetris
+  below is the full gameplay proof.
+
+=== PROOF 3 — scripted gamepad input registers and changes the game: PASS ===
+Input path: plain bitfields on the device instance (device->pGamepad->a/.b/.up/
+.down/.left/.right/.mode/.sleep), surfaced to games on port P3, active-low
+(P3: bit7 Sleep, bit6 Mode, bit5 B, bit4 A, bit3 Right, bit2 Left, bit1 Down,
+bit0 Up — confirmed against DreamPotato's P3 definition and Tetris's source).
+Mini VMU Tetris (source: dreampotato TestSource/tetris.s) sits in 'waitstart'
+until P3 bits 4+5 are BOTH 0 — i.e. A+B pressed together. Run evidence
+(SPIKE_TETRIS=1, 11 s, dumps every 0.25 s):
+  t=0.25  intro screen, lit=280, fbhash 834ad9c545aff131 (stable while waiting)
+  t=1.00  INPUT A+B (mask 0x11)
+  t=1.25  frame CHANGED: lit=176, fbhash 806b645ad0534ac1 — game started
+  t=2.50  INPUT Right held -> t=2.75 frame CHANGED (piece moved, lit=180)
+  t=4.20  INPUT Left held  -> piece moved back (hash returns at t=5.25)
+  t=6.00  INPUT A tap      -> t=6.25 frame CHANGED (piece rotated)
+  t=7.20  INPUT Down held  -> piece drops; frame keeps evolving on the game
+          timer (CHANGED at 3.75, 5.25, 6.00, 6.25, 7.00, 7.25, ...)
+  Final ASCII frame shows the Tetris well: border, walls, falling piece,
+  score column. Distinct sampled PCs grow 16 -> 45+ as gameplay code paths run.
+Earlier false lead, resolved: with single-button presses the intro screen never
+changed and slice-endpoint PCs always read 0x001b — that is (a) the game
+correctly waiting for A+B, and (b) a sampling artifact: every HLE BIOS call
+ends the current update() slice early (EvmuCpu_execute_ zeroes runTime after a
+BIOS call), so endpoints land on the interrupt dispatch. The CPU was never stuck.
+
+=== PROOF 4 — save/reload round-trip integrity: PASS ===
+See Proof 1: raw write-out (131,072 B) -> fresh device -> EvmuFileManager_load
+result 1 (SUCCESS) -> identical FAT listing (GAME file name/type/blocks match)
+for tetris.bin, hello.bin, and the Pac-Man image (pac-play-saved.bin).
+
+=== PROOF 5 — Chao Adventure specifically: NOT PROVEN (blocked on Xue's file) ===
+No Chao-bearing VMU image and no Chao Adventure binary exists in any cloned
+repo (DreamPotato TestSource has only tetris.vms, helloworld.vms,
+ReadFiles_01.vmu and small CPU-test .vms files; SoftVMS ports carry none).
+Needed from Xue — exactly one file:
+  vmu_save_A1.bin  (the Port A slot 1 VMU image Sonic Adventure wrote his Chao
+  into), from his Thor at:
+  /storage/emulated/0/Android/data/com.xue.xd/files/vmu_save_A1.bin
+  (inside XD's app data folder; he can copy it out and send it — the spike and
+  VMU-3 must always work on a COPY, never mutate his live image.)
+Everything else in this spike was proven without it. The Chao run is the same
+code path as Tetris/Pac-Man (GAME file in a Flycast-written image, booted by
+the core, HLE firmware), and Chao Adventure's firmware-call needs (flash
+read/write via FM_* routines) are the routines libevmu HLEs — but per the
+plan's pass criteria this stays "not proven" until the real image boots here.
+
+=== ROBUSTNESS FINDING (VMU-3 must handle) ===
+Loading an all-0xFF (unformatted/erased) 128 KB image SEGFAULTS
+EvmuFileManager_load at this pin (harness exit 139). XD must pre-validate a
+VMU image before handing it to libevmu (size == 131072 plus FAT/root sanity),
+because in the APK a libevmu crash is an XD crash — same process.
+
+=== ORIENTATION NOTE ===
+Tetris and Pac-Man render upright through EvmuLcd_pixel(lcd, row, col) as used
+by the harness (well/maze readable, score column on the right). helloworld's
+own text renders column-wise (its font is stored/drawn that way; DreamPotato's
+test display transposes it). No axis work needed for real games; VMU-3 should
+still eyeball the Chao screen against Flycast's known-good VMU rendering once
+on device.
+
+=== VERDICT ===
+GO for VMU-3 (Android/JNI integration into XD), with three conditions:
+  1. Persist via the raw EvmuIMemory write-out (EvmuFileManager_save is
+     unimplemented at the pin — workaround proven above).
+  2. Pre-validate VMU images before load (unformatted image segfaults the core).
+  3. Get Xue's vmu_save_A1.bin and boot Chao Adventure in this harness as the
+     first VMU-3 milestone, before wiring the full Play VMU UI.
+The plan's core bet is confirmed: a real GAME file from a real Flycast-format
+VMU image boots and plays under libevmu's emulated BIOS with no BIOS file,
+scripted input works, and the image round-trips losslessly.

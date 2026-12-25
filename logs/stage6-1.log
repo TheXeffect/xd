@@ -1,0 +1,186 @@
+======================================================================
+XD STAGE 6.1 — Right-stick camera fix (Stage 6 item 6 device failure)
+Built on Stage 6 (vc11). versionCode 11 -> 12.
+Deliverable: ~/workspace/your_files/XD.apk — 16,294,989 bytes,
+sha256 0e8477c811f154789be32692b7eb5f3902d1c9e233cc0bb2e71f250bd198c294
+Badging: package com.xue.xd, label XD, versionCode 12, arm64-v8a only.
+apksigner verify OK (v1+v2), signer SHA-256
+68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+(peppermini) — in-place update over vc11. Build log:
+logs/stage6-1-build.log (BUILD SUCCESSFUL in 3m 20s, GRADLE_EXIT=0).
+Carry-over verified in the APK: 923 assets/cheats entries, triangle
+launcher icon resources, Stage 5/6 code (only the files below changed).
+======================================================================
+
+DEVICE EVIDENCE (Xue, vc11, 2026-12-24 ~11:39-11:41 CST)
+- Cheats work, bottom SETTINGS works.
+- Right stick does NOTHING for the camera in Sonic Adventure.
+- One trigger reads FULLY at 100% CONSTANTLY; the camera drifts /
+  rotates on its own with the stick untouched.
+
+----------------------------------------------------------------------
+ROOT CAUSE
+----------------------------------------------------------------------
+Stage 6 sampled the stick through the user-editable input mapping.
+The hook (updateStickCamera) ran inside
+GamepadDevice::gamepad_axis_input's mapped-axis handler and read
+joyrx[port]. joyrx is written ONLY when the active per-device
+InputMapping routes a raw axis event to DC_AXIS2_LEFT/RIGHT:
+
+Input path end to end (file/line in this tree):
+1. Per frame: mainui_rend_frame() -> os_UpdateInputState()
+   (core/oslib/oslib.cpp:488) -> input_sdl_handle()
+   (core/sdl/sdl.cpp:355).
+2. SDL_JOYAXISMOTION (core/sdl/sdl.cpp:483-488) delivers RAW joystick
+   events: device->gamepad_axis_input(event.jaxis.axis /* raw index
+   */, event.jaxis.value). No SDL GameController axis translation is
+   applied to this event stream anywhere.
+3. gamepad_axis_input (core/input/gamepad_device.cpp:408) resolves
+   the raw code via input_mapper->get_axis_id(0, code, positive) —
+   a pure lookup in the mapping table (core/input/mapping.h:231-238)
+   that returns EMU_AXIS_NONE when unmapped.
+
+What that table routes on a Thor-class Android pad:
+- When the pad is not an SDL GameController (sdl_controller ==
+  nullptr), the built-in DefaultInputMapping
+  (core/sdl/sdl_gamepad.cpp:38-41) hard-binds raw axis 2 ->
+  DC_AXIS2_LEFT/RIGHT and raw axis 3 -> DC_AXIS2_UP/DOWN.
+- On the standard XInput-style raw layout SDL exposes for Xbox-type
+  pads, the raw axes are: 0 = left stick X, 1 = left stick Y,
+  2 = LEFT TRIGGER, 3 = right stick X, 4 = right stick Y,
+  5 = right trigger. SDL joystick trigger axes REST AT -32768
+  (range -32768..32767).
+- So with everything untouched, raw axis 2 sits at full negative
+  deflection; its first event latches joyrx to ~-32767 (the stick
+  handler's radial dead-zone rescale maps |v| = 32768 to full
+  scale), Stage 6 turned that into stickLt = 0xffff, and the max()
+  combine pinned lt[] at 100% permanently -> constant camera
+  rotation. Matches the device report point for point.
+- The real right-stick X (raw axis 3) is routed by the same default
+  mapping to DC_AXIS2_UP/DOWN (joyry), an axis Sonic Adventure
+  ignores -> the stick felt completely dead.
+
+Honest uncertainty: the sandbox has no Thor, so I cannot prove
+whether the active table on Xue's device was the built-in default
+above or his own GUI-edited saved mapping (from the earlier
+stick-binding session; he later unbound those entries). Both fail
+identically — neither routes the true right-stick X axis into
+DC_AXIS2 — because the flaw is architectural: Stage 6 sampled
+through the mapping layer at all. The fix below never consults
+Flycast's mapping, so it is robust against both.
+
+REST-STATE SANITY TABLE (SDL joystick range -32768..32767)
+- Raw 0 (left stick X): rest ~0. Safe value, wrong axis.
+- Raw 1 (left stick Y): rest ~0. Safe value, wrong axis.
+- Raw 2: LEFT TRIGGER on XInput-style layouts -> rest -32768 (full
+  deflection) — UNSAFE; this is what Stage 6 effectively read. On
+  old DirectInput layouts raw 2 is right-stick X, rest ~0. The
+  index alone cannot distinguish the two -> identification must
+  use the observed rest value, never the index.
+- Raw 3: right-stick X on XInput-style layouts -> rest ~0 (safe);
+  right-stick Y on DirectInput layouts -> rest ~0.
+- SDL_GameControllerGetAxis(RIGHTX): SDL applies its own database
+  mapping internally; rest ~0 on any correctly databased pad.
+  Authoritative when a controller handle exists.
+Rule the fix enforces: with stick and triggers untouched, the
+sampled value is ~0 (inside the 22% dead zone), the stick
+contribution is exactly 0, and lt[]/rt[] = max(phys, 0) with
+phys = 0 from the untouched stock trigger path -> lt[]/rt[] are
+exactly 0. No code path can produce a non-zero contribution from a
+resting axis: candidates must PROVE they rest near center before
+being accepted, and any accepted axis found pinned bit-exact at
+>= 99% deflection for ~2 s is revoked (see below).
+
+TOGGLE-ON-UPGRADE CHECK
+config::RightStickCamera is Option<bool>("RightStickCamera", true,
+"input") (core/cfg/option.cpp:204); the Settings > Controls
+checkbox binds the same option (core/ui/settings_controls.cpp:1107).
+Flycast Option<T> falls back to the declared default whenever the
+key is absent from emu.cfg. Upgrades from vc9/vc10 have no such
+key; vc11 writes it only if the user flips the checkbox (Xue never
+did) -> the toggle reads ON for upgrading installs, not just fresh
+ones. setStickCameraX() reads the option live on every call, so
+toggling takes effect immediately, no restart needed.
+
+----------------------------------------------------------------------
+THE FIX (what changed, and where)
+----------------------------------------------------------------------
+1. core/input/gamepad_device.cpp / .h
+   - REMOVED Stage 6's joyrx sampling (updateStickCamera + its call
+     in the DC_AXIS2 branch of handle_axis). The mapped path no
+     longer feeds the camera at all.
+   - NEW GamepadDevice::setStickCameraX(int value): takes a RAW
+     right-stick X value (-32768..32767, rest 0) from the platform
+     layer; applies the toggle (read live), the same 22% dead zone
+     with rescaling as Stage 6, writes stickLt/stickRt for this
+     device's maple port (or all ports for a port-4 device), and
+     max()-combines via the unchanged applyTriggers(). Physical
+     trigger tracking (physLt/physRt) is byte-for-byte Stage 6.
+2. core/sdl/sdl_gamepad.cpp / .h — NEW SDLGamepad::pollStickCamera(),
+   run once per frame for every connected SDL gamepad:
+   - Controller path: if the device opened as an SDL GameController,
+     sample SDL_GameControllerGetAxis(RIGHTX) — SDL's database
+     identifies the axis; Flycast's mapping file is irrelevant.
+   - Generic-joystick path: probe candidate raw axes 2 and 3 (in
+     that priority order — DirectInput layout has RX on 2,
+     XInput layout on 3) over 30-frame windows using POLLED state
+     (SDL_JoystickGetAxis). A candidate is accepted only if its
+     max |value| over a whole window is <= 8192 (25%): a stick
+     rests near center; a trigger resting at -32768 can never
+     qualify. Contribution stays 0 until a candidate qualifies;
+     windows repeat until one does.
+   - Constant-value guard (both paths): a value pinned bit-exact
+     at >= 99% deflection for 120 consecutive polls (~2 s) is a
+     resting trigger's signature — a human-held stick always
+     jitters. On trip: contribution zeroed; controller path falls
+     back to raw probing (SDL's database was wrong for this pad);
+     generic path disables the feature for that device/session.
+   - SDLGamepad::close() now zeroes the contribution first, so a
+     disconnect can never leave a latched trigger value behind.
+3. core/sdl/sdl.cpp — input_sdl_handle() calls
+   SDLGamepad::UpdateStickCamera() after the event pump each frame
+   (same rhythm as the existing UpdateRumble call), so polled axis
+   state is current.
+4. shell/android-studio/flycast/build.gradle.kts — versionCode
+   11 -> 12. Nothing else.
+
+NOT changed: every other Stage 6 item (top Settings removal, bottom
+SETTINGS fix, equal themed buttons, Widescreen default), the cheats
+bundle and its seeding, Stage 5 VMU code, package/label/icon,
+signing. LT2/RT2 untouched. The Dreamcast-side mapped axes
+(joyx/joyy/joyrx/joyry) behave exactly as stock — if Xue's mapping
+routes the right stick somewhere for other purposes, that is
+unaffected; the camera simply no longer depends on it.
+
+RESIDUAL RISKS (honest)
+- A generic-joystick pad whose triggers rest at 0 and rise when
+  pressed (some Android GAS/BRAKE-style axes) cannot be told apart
+  from a stick by rest value alone IF such an axis ever occupied
+  raw index 2 or 3. In SDL's Android driver ordering those slots
+  are the stick axes (Z/RZ), so this is not expected on the Thor;
+  and even then the failure is bounded (contribution only while
+  physically pressed, releasable, toggleable off) — never a
+  resting pin.
+- Probing takes ~0.5 s per window after connect; the camera stick
+  may take a second or two to come alive on a generic pad. The
+  controller path (expected on the Thor) is immediate.
+
+----------------------------------------------------------------------
+WHAT XUE SHOULD TEST (Thor, vc12)
+----------------------------------------------------------------------
+1. Install over vc11 (in-place update; no data clear).
+2. Sonic Adventure, touch NOTHING: camera must sit still — no
+   drift, no rotation, and neither trigger reads pressed. (This is
+   the vc11 failure; it must be gone before anything else matters.)
+3. Push the right stick left/right: camera rotates proportionally,
+   stops the instant the stick centers. Stick up/down: no camera
+   effect (X axis only, by design).
+4. Physical L2/R2 still rotate the camera as before, including
+   while the right stick is held (max-combine: strongest wins,
+   releasing one source restores the other).
+5. Settings > Controls: "Right Stick Camera" shows ON (upgraded
+   install, never toggled). Turn it OFF -> right stick stops
+   driving the camera, triggers unaffected; turn back ON -> works
+   again, no restart.
+6. Regression: bottom SETTINGS opens Settings; cheats list still
+   appears per game; VMU bottom screen unchanged.

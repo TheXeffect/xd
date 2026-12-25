@@ -1,0 +1,158 @@
+# XD Stage 5 — VMU Y-flip fix, bottom screen follows the game, GBA DS screen effects, triangle launcher icon (2026-12-24)
+
+## Item 1 — VMU orientation fix (correcting Stage 4)
+Device evidence after Stage 4 (Xue's Thor photo, device held normally,
+SETTINGS upright): the VMU logo read MIRRORED horizontally — rows in the
+correct order, letters vertically upright but left-right reversed.
+Diagnosis: the original defect was a pure VERTICAL flip; Stage 4's 180°
+rotation overcorrected it into a horizontal mirror.
+- Change (one place, `VmuPresentation` render pipeline): destination
+  mapping is now baseX = x * scale, baseY = (VMU_HEIGHT - 1 - y) * scale
+  — flip Y only. Presentation layout, Settings button, "No VMU" label,
+  polling and palette untouched.
+
+## Item 2 — Bottom screen closes with the game
+Xue: closing a game left the VMU Presentation up on the bottom screen.
+- Hook used: `NativeGLActivity.onGameStateChange(boolean started)`,
+  which the core already calls from JNI — `Android.cpp`'s
+  emuEventCallback maps Event::Resume -> started=true and
+  Event::Pause -> started=false, and in core/emulator.cpp Event::Resume
+  is broadcast by Emulator::start() and Event::Pause by
+  Emulator::stop() (and error paths). So the callback means exactly
+  "a game is running / stopped". No core changes.
+- In NativeGLActivity.onGameStateChange, on the UI thread: started ->
+  showVmuOnSecondaryDisplay() (re-shows after a stop; no-op if already
+  shown), stopped -> dismissVmuPresentation() (which also restores the
+  user's corner VMU overlay setting, as before). Activity-destroy and
+  display hot-plug handling unchanged.
+- Note: at cold start the presentation still appears when the app opens
+  (Stage 3 behavior, not part of the complaint); from the first game
+  stop onward it follows the game.
+
+## Item 3 — GBA DS screen effects, ported
+Reference: GBA DS (kyannon/gba-ds, GPL-3.0) cloned to
+`~/workspace/flycast-inspect/gba-ds-ref` and read as source reference.
+The effects were re-implemented in Java in `VmuPresentation` following
+the upstream algorithms (GBA DS is SDL/C + GLSL; XD's VMU is a Java
+bitmap pipeline, so literal code copying was never possible — the math,
+constants, labels and setting ranges are upstream's). Attribution
+comments are in the code.
+
+Where they live in XD: a "VMU Screen" button next to Settings on the
+bottom-screen Presentation opens a small panel with the five settings.
+They are persisted in SharedPreferences ("xd_vmu_screen") and apply
+immediately. Pipeline order mirrors GBA DS: ghosting on the source
+frame -> color correction LUT -> upscale -> pattern multiply.
+
+Ported directly (same math/constants as upstream):
+- Pattern types (src/ui.c pattern_at / pipe_grid): Off, LCD Grid,
+  Scanlines, Soft Cells, Subpixels (Light), Subpixels, Subpixels
+  (Strong). LCD Grid uses pipe_grid's exact rule (right column + bottom
+  row of each cell darkened to 255*(100-strength)/100, top/left edge at
+  255*(100-strength/3)/100 when scale >= 5). The others use
+  pipe_pattern's 4x4-supersampled pattern_at, including the subpixel
+  presets {other, gap, row} = (0.80,0.80,0.92) / (0.62,0.65,0.85) /
+  (0.45,0.50,0.75), the scanline factor 1-min(1,k*1.4) on the bottom
+  quarter, the soft-cell falloff 1-min(1,k*1.3)*d^4, and the "cells
+  under 3 screen pixels average to grey" rule. The mask is built once
+  per (pattern, strength, scale) and multiplied in, like upstream's
+  MOD-blend pattern textures.
+- Pattern strength: GBA DS lcd_strength, 0..100 in steps of 5,
+  upstream default 35.
+- Color correction (src/ui.c cc_build/cc_key): mGBA's GBA Color shader
+  exactly as GBA DS runs it — 32768-entry LUT over 5-bit channels,
+  pow(v, 2.5) * 0.93 luminance, the GBA matrix
+  {{0.80,0.275,-0.075},{0.135,0.64,0.225},{0.195,0.155,0.65}},
+  pow(v, 1/2.0) back, and the subpixel presets' hue-preserving gain
+  (112/125/140) applied through the same table even when correction
+  itself is off (upstream cc_refresh semantics). Packed-int channel
+  order (blue in the low byte) matches Android ARGB, so the port is
+  bit-for-bit the upstream computation.
+- LCD ghosting (src/game.c ghost_frame): all three modes with the
+  upstream formulas — Light: rounded-up per-byte average of this frame
+  and the previous one; Smart: blend only flicker pixels (a == prev2
+  && a != prev); Strong: each channel steps 1/3 of the way from the
+  shown value toward the new one, rounded away from the shown value.
+  XD exposes Off/Light/Smart/Strong (GBA DS's GBA-side setting is a
+  bool that maps to Light; the levels are its Game Boy choices).
+- Scaling filter: Sharp (nearest neighbour, as before) and Smooth
+  (bilinear).
+
+Adapted to the bitmap pipeline:
+- Ghosting steps once per 100 ms poll/redraw instead of once per
+  presented frame (~60 Hz upstream), and the poll loop keeps redrawing
+  after the source frame stops changing until the blend settles. Net
+  effect: Light settles in ~2 polls; Strong's trail converges over
+  ~1 s instead of ~3 frames. Same formulas, slower clock.
+- Smooth is a CPU bilinear resample of the 48x32 frame instead of
+  upstream's GPU linear texture filtering.
+- The pattern mask is a per-pixel int array over the scaled bitmap
+  instead of a GPU multiply texture; same values.
+
+Not carried over (honest gaps):
+- GBA DS's GPU upscaler filters — Scale2x, Scale4x, hq2x, MMPX,
+  xBR-lv2, xBR-lv3, OmniScale (src/upscale_shaders.c, GLSL edge-
+  detection shaders) — have no equivalent in a CPU bitmap pipeline
+  and are not offered. Only Sharp and Smooth are.
+- cc_build's Game Boy Color matrix variant (mode 2) is not exposed:
+  XD's setting is the on/off GBA correction, like GBA DS's GBA-side
+  setting.
+- GBA DS's "Dot matrix" GB shader (GB-10) is a Game Boy-only extra
+  and is not part of its main Shader list; not offered.
+- Defaults follow GBA DS (strength 35, correction off, ghosting off,
+  Sharp) EXCEPT the pattern, which defaults to LCD Grid (instead of
+  Off) so the old-school LCD look Xue asked for is visible out of the
+  box. It can be set to Off in the panel and the choice persists.
+
+## Item 4 — Launcher icon: Dreamcast-style upside-down triangle
+Xue clarified the icon he meant: XD's app/launcher icon.
+- New adaptive icon: `res/mipmap-anydpi-v26/ic_launcher.xml` with
+  background `@drawable/ic_launcher_background` (solid dark blue-grey
+  #14181D) and foreground `@drawable/ic_launcher_foreground` (vector:
+  an original bold downward-pointing triangle, path
+  M33,34 L75,34 L54,76 Z on the 108 grid, fill #FF5000 — a
+  Dreamcast-style red-orange; drawn for XD, not Sega artwork).
+- Pre-API-26 fallbacks: matching PNGs generated in
+  res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png
+  (48/72/96/144/192 px, same design).
+- Manifest: android:icon and android:roundIcon now
+  "@mipmap/ic_launcher". The old square `@drawable/ic_launcher` PNGs
+  were removed, including the copies in the debug source set
+  (src/debug/res) that assembleDebug merges.
+- Label stays "XD"; package, signing and everything else unchanged.
+
+## Other change
+- build.gradle.kts: versionCode 8 -> 9 (in-place update over Stage 4).
+
+## Build
+- Script `~/workspace/flycast-inspect/build-stage5.sh` (same procedure
+  as Stage 4: gradle-env.sh, JDK 21, Flycast truststore.p12, signing
+  password via XD_KS_PASS env only — never written to disk or logs).
+- Full log: `logs/stage5-build.log` — BUILD SUCCESSFUL (1m 16s first
+  run, 37s rebuild after removing the debug source-set icon PNGs),
+  GRADLE_EXIT=0. Java + resources only; no native/core changes.
+
+## Deliverable
+- `~/workspace/your_files/XD.apk` (overwrites the Stage 4 build)
+- Size: 13,809,246 bytes
+- sha256: 67a90d92053e6fc578e31956be2d68adc6c9ae0a02a68912985ffe2c4fe2df42
+
+## Verification (on the delivered file)
+- aapt2 badging: package `com.xue.xd`, label XD, versionCode 9,
+  versionName `v2.7-126-gb515623c6`, native-code `arm64-v8a` only;
+  application-icon resolves to res/mipmap-anydpi-v26/ic_launcher.xml.
+- apksigner verify: OK; signer certificate SHA-256
+  `68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76`
+  (peppermini, CN=Pepper Mini) — same signer as Stages 2-4, so it
+  installs as an in-place update.
+- APK contents checked: adaptive icon XML, vector foreground/background
+  and the five mipmap PNGs present; no stale drawable ic_launcher PNGs.
+
+## Honest limits
+- NOT device-tested: the sandbox has no adb/Thor. Xue's Thor test is
+  the verdict for: VMU upright (not mirrored), bottom screen closing
+  on game exit and returning on game start, the VMU Screen panel's
+  look/effects on the real panel, and the new icon on his launcher.
+- Still unverified from the Stage 2+3 test: Sonic Adventure Chao
+  display on the bottom screen and the Settings-button tap.
+- Nothing published anywhere.

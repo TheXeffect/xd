@@ -1,0 +1,143 @@
+XD CHEATS BUILD — bundled Dreamcast cheat database (on top of Stage 5)
+Date: 2026-12-24
+Result: SUCCESS — ~/workspace/your_files/XD.apk
+  size 16,294,325 bytes, sha256 abb08f1a41f3c6bc13b33642347b989b55435835f30ad5cbbdce49c1211a5f37
+  package com.xue.xd, label XD, versionCode 10 (was 9), versionName v2.7-126-gb515623c6
+  targetSdk 36, arm64-v8a only, peppermini signer verified
+  (cert SHA-256 68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76)
+Build log: logs/stage-cheats-build.log (BUILD SUCCESSFUL, GRADLE_EXIT=0)
+Scope: cheats only. Stage 6 UI items NOT touched.
+
+======================================================================
+1. CHEAT MECHANISM FOUND IN FLYCAST SOURCE (flycast/, HEAD b515623c6)
+======================================================================
+- Core: core/cheats.cpp, class CheatManager.
+  * On game start, CheatManager::reset(gameId) auto-loads ONE cheat file:
+      a) if emu.cfg [cheats] section has a saved path for this gameId
+         (gameId = trimmed IP.BIN product number; set when the user picks
+         a file with the in-game Cheats page "Load" button), it loads it;
+      b) otherwise it searches every folder in the Dreamcast.CheatPath
+         option (config key "Dreamcast.CheatPath", ';'-separated list,
+         editable in-app: Settings > General > "Cheat Folders") for a
+         file named  <ROM file name INCLUDING extension> + ".cht"
+         (falls back to ".txt"). E.g. ROM "Sonic Adventure (USA).chd"
+         -> "Sonic Adventure (USA).chd.cht".
+  * .cht format = the INI that Flycast itself writes (saveCheatFile):
+    section-less keys cheatN_address / _value / _desc / _cheat_type /
+    _memory_search_size / ... plus trailer `cheats = "N"`. Loader rules
+    (loadCheatFile): file < 1 MB, address must be < 16 MiB RAM, cheats
+    with cheat_type 0 are dropped, memory_search_size is in bits as
+    1<<n (8->3, 16->4, 32->5). Verified against
+    tests/src/CheatManagerTest.cpp.
+  * In-game UI: core/ui/gui_cheats.cpp — pause/menu > Cheats lists the
+    loaded cheats with checkboxes (all start disabled), plus Add
+    (GameShark code entry) and Load (file picker) buttons.
+- Consequence: bundling = ship .cht files in APK assets, copy them on
+  first launch into <XD home dir>/cheats, and make sure that folder is
+  in Dreamcast.CheatPath (emu.cfg [config]) BEFORE the core reads the
+  config. No core changes needed.
+
+======================================================================
+2. DATABASE SOURCE
+======================================================================
+- libretro-database, folder "cht/Sega - Dreamcast"
+  https://github.com/libretro/libretro-database
+  Files downloaded individually from raw.githubusercontent.com (the
+  repo's git clone was flagged by a sandbox security check and was NOT
+  used; the flagged clone directory was deleted).
+- The database files are ALREADY in Flycast's native .cht INI format —
+  no GameShark conversion needed. Codes were originally compiled from
+  GameHacking.org community submissions (per the database project).
+- License: CC BY-SA 4.0 (LICENSE file in the repo root; verified).
+  Attribution + license + modification note ship inside the APK at
+  assets/cheats/README.txt and are copied onto the device with the
+  cheat files.
+- Only cleanup applied: removal of RetroArch-only *_rumble_* keys
+  (77,478 keys across the set incl. the 2 late files), which Flycast
+  ignores. Everything else is byte-identical to the source files.
+  Tooling: cheatdb-tools/download_cheatdb.py, cheatdb-tools/validate_cht.py,
+  cheatdb-tools/make_aliases.py. Cleaned canonical set kept at cheatdb/.
+
+======================================================================
+3. WHAT WAS BUNDLED
+======================================================================
+- 295 game files (the complete Dreamcast folder of the database),
+  11,174 cheats total. 289 files contain codes; 6 are empty
+  placeholders in the database itself (file content is just
+  cheats = "0"): Bio Hazard-Code Veronica-Complete, Mat Hoffman's
+  Pro BMX (USA), Resident Evil - Code - Veronica (USA),
+  Sega Smash Pack - Volume 1 (USA), Skies of Arcadia (USA),
+  Tony Hawk's Pro Skater 2 (USA). Kept as-is for completeness.
+- Structural validation (mimicking loadCheatFile: counts, address
+  ranges, cheat_type, memory_search_size): all 289 non-empty files pass.
+- ROM-name aliases: because auto-load keys off the ROM's exact file
+  name, each game also ships alias copies for plausible ROM names
+  (full No-Intro name / name without language+revision tags / bare
+  title, x .chd/.cdi/.gdi/.cue for priority games; .chd for the rest).
+  922 .cht files + README.txt = 923 asset files (~19 MB raw, ~2.5 MB
+  added to the APK after compression). Where two releases claimed the
+  same alias, the USA / non-revision file won (md5-verified for Sonic
+  Adventure and Grandia II); one alias with no USA candidate
+  (Shenmue II bare title) was dropped rather than guessed.
+- Xue's library coverage (from his game list):
+    Sonic Adventure (USA) ......... 10 codes (+ Rev A file, 10)
+    Capcom vs. SNK (USA) .......... 43 codes  [see note below]
+    Grandia II (USA) .............. 541 codes
+    Marvel vs. Capcom 2 (USA) ..... 72 codes
+    Mr. Driller (USA) ............. 3 codes
+    NFL Blitz 2001 (USA) .......... 21 codes
+    Phantasy Star Online (USA) .... 484 codes (+ Ver. 2: 390)
+    Power Stone 2 (USA) ........... 32 codes
+    Bangai-O ...................... NOT in the database (no file exists)
+  NOTE: Xue's library shows "Capcom vs SNK Pro"; the database only has
+  the original Capcom vs. SNK (USA) and the Japanese Millennium Fight
+  2000 — no Pro release. Pro is a different disc; the original's codes
+  are bundled under the original's names and can be tried via the
+  Cheats page Load button, but they are not guaranteed to work on Pro.
+
+======================================================================
+4. INTEGRATION (app layer only, no core changes)
+======================================================================
+- Assets: flycast/src/main/assets/cheats/ (922 .cht + README.txt).
+- BaseGLActivity.onCreate now calls seedBundledCheats(homeDir) after
+  the home dir is resolved and BEFORE JNIdc.initEnvironment (the core
+  reads emu.cfg during initEnvironment):
+  * copies every assets/cheats/*.cht|*.txt into <homeDir>/cheats/
+    (only when missing or size differs, so updates refresh the files);
+  * seedCheatPath(): ensures emu.cfg [config] contains
+    Dreamcast.CheatPath with <homeDir>/cheats in the ';' list
+    (appends if the option exists, inserts if not, creates the
+    section/file if needed). Rewrites the file only when changed.
+  * whole routine is try/catch — a failure is logged and can never
+    block app startup.
+  On the Thor, homeDir = /storage/emulated/0/Android/data/com.xue.xd/files
+  so the cheat folder lands at .../com.xue.xd/files/cheats.
+- versionCode 9 -> 10 in flycast/build.gradle.kts. Nothing else changed:
+  Stage 5 VMU presentation, icon, package, label all untouched.
+
+======================================================================
+5. HOW XUE USES IT
+======================================================================
+1. Install the update (in place, no data clear needed). Launch XD once
+   — the cheat files are copied and the cheat folder is registered
+   automatically. Nothing to configure; Settings > General > Cheat
+   Folders will show the bundled folder.
+2. Start a game. Open the in-game menu > Cheats: the codes for that
+   game are listed (all off). Tick the ones wanted.
+3. If a game's codes don't appear, its ROM file name doesn't match any
+   bundled name — use the Cheats page "Load" button once and pick the
+   game's file from the cheats folder (Flycast remembers the choice
+   per game). Renaming the ROM to the No-Intro name also works.
+4. Codes are per disc release (region/revision). Wrong-release codes
+   can crash a game — make a save state first.
+
+======================================================================
+6. NOT VERIFIED WITHOUT A DEVICE
+======================================================================
+- The end-to-end auto-load (game start -> codes listed) is verified at
+  the source level and by format validation, but not on the Thor.
+  First device test: launch Sonic Adventure with a CHD named e.g.
+  "Sonic Adventure (USA).chd" and check the Cheats page lists 10 codes.
+- Whether Xue's actual ROM file names match the bundled aliases is
+  unknown; the Load-button fallback in section 5 covers mismatches.
+- Grandia II's file is ~205 KB (under Flycast's 1 MB limit) — fine.

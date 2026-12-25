@@ -1,0 +1,167 @@
+======================================================================
+XD STAGE 6 — top Settings removal, bottom Settings fix, equal themed
+buttons, Widescreen default, right-stick camera (on top of cheats vc10)
+Delivered 2026-12-24. Built only AFTER the cheats build (vc10) had
+landed and been verified in the tree (XD.apk vc10, sha256 abb08f1a...,
+stage-cheats.log delivery section present, no Gradle build running).
+======================================================================
+Deliverable: ~/workspace/your_files/XD.apk
+  size 16,295,205 bytes
+  sha256 d1b10ee92fac0d20cdb1a8436d3368acc92be8fe75b602d441dc9b1d32b46cc7
+  package com.xue.xd, label XD, versionCode 11 (was 10),
+  versionName v2.7-126-gb515623c6, targetSdk 36, arm64-v8a ONLY
+  apksigner verify OK (v1+v2), peppermini signer cert SHA-256
+  68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+  -> installs as an in-place update over the cheats build.
+Build: script build-stage6.sh, BUILD SUCCESSFUL in 5m 26s,
+GRADLE_EXIT=0 (full log logs/stage6-build.log).
+
+Carry-over verified in the delivered APK: Stage 5 VMU Presentation
+(Y-flip orientation, dismiss-on-game-stop, VMU Screen effects panel —
+code untouched except button styling/click target below), the triangle
+launcher icon (adaptive icon + PNG fallbacks present, unchanged), and
+the cheats bundle (923 assets/cheats/ entries still in the APK).
+
+----------------------------------------------------------------------
+ITEM 1 — Top-corner Settings button removed (top screen)
+----------------------------------------------------------------------
+core/ui/gui.cpp, gui_display_content() (the GAMES library screen):
+the "⚙ Settings" IconButton in the top-right is no longer drawn or
+realized on Android (#elif defined(__ANDROID__) branch + the realize()
+call wrapped in #ifndef __ANDROID__). Desktop/iOS/UWP/Switch builds
+keep the stock button. The SelectDisk state's Cancel button on the
+same row is untouched. Settings access now lives on the bottom screen
+only, per Xue's direction. (The pause menu reached in-game still has
+its own stock Settings entry — that is the Commands menu, not the top
+screen's main UI, and was left as stock.)
+
+----------------------------------------------------------------------
+ITEM 2 — Bottom-screen SETTINGS button fixed
+----------------------------------------------------------------------
+ROOT CAUSE (found in core/ui/gui.cpp): the button called
+JNIdc.guiOpenSettings() -> gui_open_settings(). That function is the
+in-game pause entry point and only transitions out of GuiState::Closed
+(game running, GUI closed), VJoyEdit, Loading, Commands and Pause.
+When no game is running the GUI sits in GuiState::Main (the games
+library) and gui_open_settings() falls through doing absolutely
+nothing — which is exactly the state XD is in when the bottom screen
+is up at the library, so Xue's tap was a silent no-op. It was never a
+focus/thread/Presentation-context problem; the native call itself had
+no code path for that state. (Even in-game it only opened the Commands
+pause menu, not Settings itself.)
+
+FIX: new native function gui_show_settings() (core/ui/gui.cpp,
+declared in core/ui/gui.h):
+  - GuiState::Main / Pause / Commands -> gui_setState(Settings)
+  - GuiState::Closed (game running) -> same pause path as
+    gui_open_settings() (vgamepad::hide, emu.stop()) but lands
+    directly on GuiState::Settings instead of Commands
+  - already in Settings -> no-op; any other state -> falls back to
+    gui_open_settings() (stock behavior)
+  The Settings screen's own Done button already returns to Commands
+  when a game is started and to Main otherwise, so this is safe from
+  every state. guiMutex is a recursive_mutex, so the nested fallback
+  call cannot deadlock.
+New JNI bridge Java_..._JNIdc_guiShowSettings (shell jni
+Android.cpp, verified exported in libflycast.so) + declaration in
+emu/JNIdc.java. VmuPresentation's Settings button now calls
+JNIdc.guiShowSettings().
+ACHIEVED VARIANT: settings open on the MAIN (top) display, triggered
+from the bottom button. Rendering the settings UI on the bottom
+display is not feasible at the app layer — the settings UI is the
+native ImGui interface rendered by the main GL view; there is no
+second renderer instance to host it on the Presentation.
+
+----------------------------------------------------------------------
+ITEM 3 — SETTINGS and VMU SCREEN buttons the same size
+----------------------------------------------------------------------
+VmuPresentation.java: both buttons now share identical layout params
+in the bottom button row — width 0 with layout weight 1 each (equal
+halves of the full-width row) and a fixed height of 56dp, same
+margins. Previously both were wrap-content, so their widths followed
+their label lengths.
+
+----------------------------------------------------------------------
+ITEM 4 — Dreamcast-controller theme for the bottom buttons
+----------------------------------------------------------------------
+VmuPresentation.java: new styleDcButton() helper — light-gray
+gradient body (#F2F2F2 -> #C6C6C6, darker pressed state), rounded
+corners, dark bold text, and a 3dp colored accent stroke in the
+original Dreamcast controller's button colors:
+  SETTINGS = blue (X), VMU SCREEN = green (A), and in the VMU Screen
+  panel: Pattern = blue, pattern-strength "-" = red (B), "+" = green
+  (A), Color correction = yellow (Y), Ghosting = red, Scaling filter
+  = dark gray. Not Flycast blue, not stock Android gray (Xue's amended
+  direction: original controller colors win).
+NOTE on the blue "+" button in Xue's Stage 5 photo: the only "+"
+button in XD's code is the VMU Screen panel's pattern-strength "+"
+(now themed, green accent). No other "+" is created by
+VmuPresentation / NativeGLActivity / BaseGLActivity, so the blue
+circular "+" in the photo is not XD's — most likely an AYN Thor
+system overlay on the second screen, which an app cannot restyle.
+
+----------------------------------------------------------------------
+ITEM 5 — Widescreen ON by default
+----------------------------------------------------------------------
+core/cfg/option.cpp: config::Widescreen ("rend.WideScreen") now
+defaults to true (was false). The Settings > Video > Aspect Ratio >
+Widescreen checkbox reads/writes this same option, so the toggle
+still works both ways. Like every config option, the new default
+applies where no value is saved yet (new installs / cleared data);
+an install that already saved rend.WideScreen keeps its saved value
+(Xue already enabled it manually, so he is unaffected either way).
+
+----------------------------------------------------------------------
+ITEM 6 — Right-stick camera, built into the input path
+----------------------------------------------------------------------
+Hook point (the ONLY core input file touched): core/input/
+gamepad_device.cpp, inside GamepadDevice::gamepad_axis_input's
+handle_axis lambda and the two other lt[]/rt[] writers in the same
+file (the digital-button handler and clearAxisMapping). All gamepad
+axis input (SDL/Android/virtual gamepad) funnels through here, and
+lt[]/rt[] have no other writers in the core (verified by grep), so
+the feature is fully contained. The GUI mapping system is NOT
+involved — deliberately, since GUI-binding the stick axis to the
+triggers is what caused the constant spin on Xue's Thor.
+
+Design:
+  - Physical trigger values and the stick's contribution are tracked
+    in separate arrays (physLt/physRt, stickLt/stickRt) and combined
+    with max() into lt[]/rt[] (applyTriggers()). Max-combining was
+    chosen over "stick only when triggers idle" because it is
+    stateless per event: neither source can clobber or stick the
+    other, and releasing one source instantly restores the other.
+    LT2/RT2 are untouched.
+  - updateStickCamera(port) runs whenever the right stick X axis
+    (DC_AXIS2_LEFT/RIGHT) is handled, after joyrx[port] is final:
+    stick magnitude beyond a 22% dead zone is rescaled
+    (x-dz)/(1-dz) and written proportionally — stick left -> LT,
+    stick right -> RT. Inside the dead zone the contribution is
+    exactly 0, so a centered/drifting stick cannot spin the camera.
+    (joyrx already carries the mapping's own radial dead zone on top
+    of this.)
+  - Toggle: new config option config::RightStickCamera
+    ("RightStickCamera", default true, section "input";
+    core/cfg/option.cpp + option.h), exposed as the "Right Stick
+    Camera" OptionCheckbox in Settings > Controls
+    (core/ui/settings_controls.cpp, right above Dreamcast Devices).
+    When off, the stick contributes 0 and triggers behave stock.
+
+----------------------------------------------------------------------
+NOT VERIFIED WITHOUT A DEVICE (Xue's Thor test needed)
+----------------------------------------------------------------------
+- Item 1: top-right Settings button gone from the GAMES library;
+  nothing else on that row shifted/broke.
+- Item 2: bottom SETTINGS tap now opens Settings on the top screen,
+  both at the library and in-game (in-game it pauses to Settings;
+  Done returns to the pause menu).
+- Item 3/4: buttons visually equal-sized and controller-themed on
+  the real bottom display.
+- Item 5: Widescreen on for a fresh install / after a data clear.
+- Item 6: right stick moves the camera proportionally in Sonic
+  Adventure with NO spin at rest; physical L2/R2 still work (incl.
+  while the stick is held); toggle off restores stock behavior.
+  Direction convention chosen: stick right -> R trigger. If it feels
+  inverted in-game, that's a one-line swap in updateStickCamera.
+- Stage 5 + cheats regression check on device (VMU orientation,
+  bottom screen follows game, effects panel, cheat list per game).
