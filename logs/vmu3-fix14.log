@@ -1,0 +1,109 @@
+mem gate 1: MemAvailable=335528kB streak=0/3
+mem gate 2: MemAvailable=576108kB streak=0/3
+mem gate 3: MemAvailable=513144kB streak=0/3
+mem gate 4: MemAvailable=434424kB streak=0/3
+mem gate 5: MemAvailable=386608kB streak=0/3
+mem gate 6: MemAvailable=327092kB streak=0/3
+mem gate 7: MemAvailable=237228kB streak=0/3
+mem gate 8: MemAvailable=141632kB streak=0/3
+mem gate 9: MemAvailable=311436kB streak=0/3
+mem gate 10: MemAvailable=137152kB streak=0/3
+mem gate 11: MemAvailable=118848kB streak=0/3
+mem gate 12: MemAvailable=306704kB streak=0/3
+mem gate 13: MemAvailable=306028kB streak=0/3
+mem gate 14: MemAvailable=565712kB streak=0/3
+mem gate 15: MemAvailable=290556kB streak=0/3
+mem gate 16: MemAvailable=346776kB streak=0/3
+mem gate 17: MemAvailable=175228kB streak=0/3
+mem gate 18: MemAvailable=253728kB streak=0/3
+mem gate 19: MemAvailable=308516kB streak=0/3
+mem gate 20: MemAvailable=361580kB streak=0/3
+mem gate 21: MemAvailable=327276kB streak=0/3
+mem gate 22: MemAvailable=309428kB streak=0/3
+mem gate 23: MemAvailable=267556kB streak=0/3
+mem gate 24: MemAvailable=390816kB streak=0/3
+mem gate 25: MemAvailable=372820kB streak=0/3
+mem gate 26: MemAvailable=178632kB streak=0/3
+mem gate 27: MemAvailable=785144kB streak=0/3
+mem gate 28: MemAvailable=799148kB streak=0/3
+mem gate 29: MemAvailable=701188kB streak=0/3
+mem gate 30: MemAvailable=514544kB streak=0/3
+mem gate 31: MemAvailable=656484kB streak=0/3
+mem gate 32: MemAvailable=517920kB streak=0/3
+mem gate 33: MemAvailable=464736kB streak=0/3
+mem gate 34: MemAvailable=392104kB streak=0/3
+mem gate 35: MemAvailable=308632kB streak=0/3
+mem gate 36: MemAvailable=3762572kB streak=1/3
+mem gate 37: MemAvailable=3530020kB streak=2/3
+mem gate 38: MemAvailable=3329412kB streak=3/3
+XD_KS_PASS length: 10
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources
+> Task :flycast:packageDebugResources
+> Task :flycast:processDebugNavigationResources
+> Task :flycast:parseDebugLocalResources
+> Task :flycast:generateDebugRFile UP-TO-DATE
+> Task :flycast:compileDebugKotlin NO-SOURCE
+> Task :flycast:javaPreCompileDebug UP-TO-DATE
+
+> Task :flycast:compileDebugJavaWithJavac
+Note: /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/java/com/flycast/emulator/UpdateChecker.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :flycast:generateDebugAssets UP-TO-DATE
+> Task :flycast:mergeDebugAssets UP-TO-DATE
+> Task :flycast:compressDebugAssets UP-TO-DATE
+> Task :flycast:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :flycast:processDebugJavaRes NO-SOURCE
+> Task :flycast:mergeDebugJavaResource UP-TO-DATE
+> Task :flycast:checkDebugDuplicateClasses UP-TO-DATE
+> Task :flycast:desugarDebugFileDependencies UP-TO-DATE
+> Task :flycast:mergeExtDexDebug UP-TO-DATE
+> Task :flycast:mergeLibDexDebug UP-TO-DATE
+> Task :flycast:checkDebugAarMetadata UP-TO-DATE
+> Task :flycast:mapDebugSourceSetPaths
+> Task :flycast:compileDebugNavigationResources UP-TO-DATE
+> Task :flycast:mergeDebugResources
+> Task :flycast:createDebugCompatibleScreenManifests
+> Task :flycast:extractDeepLinksDebug UP-TO-DATE
+> Task :flycast:processDebugMainManifest
+> Task :flycast:processDebugManifest
+> Task :flycast:processDebugManifestForPackage
+> Task :flycast:processDebugResources
+> Task :flycast:dexBuilderDebug
+> Task :flycast:mergeProjectDexDebug
+
+> Task :flycast:configureCMakeDebug[arm64-v8a]
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+
+> Task :flycast:buildCMakeDebug[arm64-v8a]
+> Task :flycast:mergeDebugJniLibFolders UP-TO-DATE
+> Task :flycast:mergeDebugNativeLibs UP-TO-DATE
+> Task :flycast:stripDebugDebugSymbols UP-TO-DATE
+> Task :flycast:validateSigningDebug UP-TO-DATE
+> Task :flycast:writeDebugAppMetadata UP-TO-DATE
+> Task :flycast:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :flycast:packageDebug
+> Task :flycast:createDebugApkListingFileRedirect
+> Task :flycast:assembleDebug
+
+[Incubating] Problems report is available at: file:///home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 2m 11s
+37 actionable tasks: 18 executed, 19 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+GRADLE_EXIT=0
+total 16700
+drwxrws--- 1 root root       74 Dec 25 22:35 .
+drwxrws--- 1 root root       10 Dec 24 21:23 ..
+-rw-rw---- 1 root root 17094263 Dec 25 22:35 flycast-debug.apk
+-rw-rw---- 1 root root      405 Dec 25 22:35 output-metadata.json
+COPIED:
+-rw-rw---- 1 root root 17094263 Dec 25 22:35 /home/hatch/workspace/your_files/XD-VMU3-candidate.apk
+14d7baad941b37eb882a1072cc291a382202c53975a8c8aaa13addd612ba6c86  /home/hatch/workspace/your_files/XD-VMU3-candidate.apk

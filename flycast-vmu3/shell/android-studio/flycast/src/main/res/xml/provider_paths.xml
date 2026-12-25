@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="files_root" path="."/>
+    <!-- XD Fix 14 (vc29): downloaded update APKs live in the app
+         cache dir (cache/updates/) and are shared with the system
+         installer through this FileProvider. -->
+    <cache-path name="cache_root" path="."/>
+    <external-path name="external_files" path="."/>
+    <root-path name="external_files" path="/storage/" />
+</paths>

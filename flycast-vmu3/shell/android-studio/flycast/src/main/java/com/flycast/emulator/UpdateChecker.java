@@ -2,6 +2,7 @@ package com.flycast.emulator;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,10 +10,15 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.util.Log;
 
+import androidx.core.content.FileProvider;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -22,6 +28,8 @@ import java.util.regex.Pattern;
 /**
  * XD VMU-3 Fix 12 (vc27): in-app update check. Fix 13 (vc28):
  * dotted public release tags recognized alongside build numbers.
+ * Fix 14 (vc29): Download installs in-app instead of opening the
+ * browser (see the Fix 14 paragraph below).
  *
  * Xue's standing rule (2026-12-25): every build carries an update
  * check against its GitHub repo BEFORE it is published there. Once
@@ -72,6 +80,24 @@ import java.util.regex.Pattern;
  * build-number release was dismissed before it). A dismissed
  * value stored by vc27 (a raw tag label) is read back as its
  * build-number key.
+ *
+ * Fix 14 (vc29) download behavior — the only change from vc28:
+ * Xue's complaint after the first end-to-end update test (vc28's
+ * prompt fired on his published 1.0 release, but tapping Download
+ * sent him to the GitHub website): "Why didn't it just install it
+ * within the app?" So Download now downloads the release's APK
+ * asset inside the app, in the background, behind a simple
+ * "Downloading update…" progress dialog, and hands the finished
+ * file to the Android system installer via the app's FileProvider
+ * (authority "<package>.provider", paths in provider_paths.xml;
+ * the APK lands in the app cache dir). The browser does NOT open
+ * on the happy path. If the user has not granted "install unknown
+ * apps", the system installer itself shows that prompt — nothing
+ * special is needed here. Any failure (network, HTTP error, no
+ * installer activity, FileProvider problem) falls back to exactly
+ * vc28's behavior: open the download URL in the browser. Cancelling
+ * the progress dialog aborts the download quietly — no browser, no
+ * dismissal recorded.
  *
  * Everything about the check is fail-silent by design: offline, the
  * repo or release not existing yet (true today — TheXeffect/xd has
@@ -362,20 +388,175 @@ public final class UpdateChecker {
         new AlertDialog.Builder(activity)
                 .setTitle("Update available: " + versionLabel)
                 .setMessage("There's an update — do you want to download?")
-                .setPositiveButton("Download", (dialog, which) -> {
-                    try {
-                        activity.startActivity(
-                                new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));
-                    } catch (Throwable t) {
-                        // No browser / handler: stay silent rather
-                        // than crash over an optional prompt.
-                        Log.i(TAG, "could not open download: " + t.getMessage());
-                    }
-                })
+                .setPositiveButton("Download", (dialog, which) ->
+                        downloadAndInstall(activity, downloadUrl))
                 .setNegativeButton("Later", (dialog, which) ->
                         rememberDismissed(activity, releaseKey))
                 .setOnCancelListener(dialog -> rememberDismissed(activity, releaseKey))
                 .show();
+    }
+
+    /**
+     * Fix 14 (vc29): download the release APK inside the app and
+     * hand it to the system installer — see the class doc. The
+     * download runs on a background thread behind a progress
+     * dialog; the install intent is fired from the UI thread once
+     * the file is complete.
+     */
+    private static void downloadAndInstall(final Activity activity,
+            final String downloadUrl) {
+        final Context appContext = activity.getApplicationContext();
+        final File outFile = new File(
+                new File(appContext.getCacheDir(), "updates"), "xd-update.apk");
+        final ProgressDialog progress = new ProgressDialog(activity);
+        progress.setMessage("Downloading update…");
+        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        progress.setIndeterminate(true);
+        progress.setCancelable(true);
+        final java.util.concurrent.atomic.AtomicBoolean cancelled =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        progress.setOnCancelListener(dialog -> cancelled.set(true));
+        progress.show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                try {
+                    ok = downloadApk(downloadUrl, outFile, cancelled, percent ->
+                            activity.runOnUiThread(() -> {
+                                if (percent < 0) {
+                                    progress.setIndeterminate(true);
+                                } else {
+                                    progress.setIndeterminate(false);
+                                    progress.setMax(100);
+                                    progress.setProgress(percent);
+                                }
+                            }));
+                } catch (Throwable t) {
+                    Log.i(TAG, "in-app download failed: " + t.getMessage());
+                    ok = false;
+                }
+                final boolean success = ok;
+                activity.runOnUiThread(() -> {
+                    try {
+                        progress.dismiss();
+                    } catch (Throwable ignored) {
+                        // Dialog already gone with its activity.
+                    }
+                    if (cancelled.get())
+                        return; // User backed out: stay quiet.
+                    if (activity.isFinishing() || activity.isDestroyed())
+                        return;
+                    if (success) {
+                        if (!launchInstaller(activity, outFile))
+                            openInBrowser(activity, downloadUrl);
+                    } else {
+                        openInBrowser(activity, downloadUrl);
+                    }
+                });
+            }
+        }, "XD-UpdateDownload").start();
+    }
+
+    private interface DownloadProgress {
+        /** Percent 0–100, or -1 when the size is unknown. */
+        void onProgress(int percent);
+    }
+
+    /**
+     * Streams the APK at {@code url} to {@code outFile}. Returns
+     * true only when the transfer completed and the file is
+     * non-empty. A cancel deletes the partial file.
+     */
+    private static boolean downloadApk(String url, File outFile,
+            java.util.concurrent.atomic.AtomicBoolean cancelled,
+            DownloadProgress progressListener) throws Exception {
+        File dir = outFile.getParentFile();
+        if (dir != null && !dir.exists() && !dir.mkdirs())
+            return false;
+        HttpURLConnection connection =
+                (HttpURLConnection) new URL(url).openConnection();
+        try {
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(30_000);
+            connection.setRequestProperty("User-Agent", "XD-UpdateCheck");
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK)
+                return false;
+            int total = connection.getContentLength();
+            InputStream in = connection.getInputStream();
+            FileOutputStream out = new FileOutputStream(outFile);
+            try {
+                byte[] buffer = new byte[64 * 1024];
+                long copied = 0;
+                int lastPercent = -2;
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    if (cancelled.get()) {
+                        out.close();
+                        //noinspection ResultOfMethodCallIgnored
+                        outFile.delete();
+                        return false;
+                    }
+                    out.write(buffer, 0, read);
+                    copied += read;
+                    int percent = total > 0
+                            ? (int) (copied * 100 / total) : -1;
+                    if (percent != lastPercent) {
+                        lastPercent = percent;
+                        progressListener.onProgress(percent);
+                    }
+                }
+                out.flush();
+            } finally {
+                try {
+                    out.close();
+                } catch (Throwable ignored) {
+                }
+                try {
+                    in.close();
+                } catch (Throwable ignored) {
+                }
+            }
+            return outFile.length() > 0;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /**
+     * Hands the downloaded APK to the system package installer via
+     * the app's FileProvider. If the user has not granted "install
+     * unknown apps" for XD, the installer itself routes them to
+     * that system prompt. Returns false when no installer could be
+     * launched, so the caller can fall back to the browser.
+     */
+    private static boolean launchInstaller(Activity activity, File apk) {
+        try {
+            Uri uri = FileProvider.getUriForFile(activity,
+                    activity.getPackageName() + ".provider", apk);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri,
+                    "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+            return true;
+        } catch (Throwable t) {
+            Log.i(TAG, "could not launch installer: " + t.getMessage());
+            return false;
+        }
+    }
+
+    /** vc28's Download behavior, kept as the failure fallback. */
+    private static void openInBrowser(Activity activity, String downloadUrl) {
+        try {
+            activity.startActivity(
+                    new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));
+        } catch (Throwable t) {
+            // No browser / handler: stay silent rather than crash
+            // over an optional prompt.
+            Log.i(TAG, "could not open download: " + t.getMessage());
+        }
     }
 
     private static void rememberDismissed(Context context, String releaseKey) {
