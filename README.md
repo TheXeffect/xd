@@ -21,3 +21,7 @@ What's added on top of stock Flycast:
 - vc28: every in-panel Back button removed from XD's own panels (VMU Screen, VMU Image, VMU Link) — they took up too much space; going back is only the bottom button flipping to "Back" while its panel is open, now on every bottom-row panel. The update check also recognizes dotted public release tags (1.0, 1.1, ...), so the first public release prompts on installed builds.
 - vc29: the update prompt's Download now downloads the new APK and hands it to the system installer from inside the app (with a progress dialog) instead of opening the browser; the browser is only the fallback if the in-app download or install can't start.
 - 923 bundled cheat codes.
+
+## Important: save properly, or the VMU won't work right
+
+Always save inside the game the normal way and quit the game properly. Do **not** rely on the emulator's save states (quick save / quick load / continue) for anything VMU-related — a save state does not keep the VMU in sync with the game, so your Chao can be lost or stop working properly. If you want your Chao and VMU saves to stay correct, save in-game and exit properly every time.
