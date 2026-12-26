@@ -2,9 +2,9 @@ Built with the help of AI. Tested on the AYN Thor only. Untested on other device
 
 I'm still a rookie — this is my first time developing apps and building with AI. Please go easy on me.
 
-## Important: save properly, or the VMU won't work right
+# ⚠️ IMPORTANT: Save properly, or the VMU won't work right
 
-Always save inside the game the normal way and quit the game properly. Do **not** rely on the emulator's save states (quick save / quick load / continue) for anything VMU-related — a save state does not keep the VMU in sync with the game, so your Chao can be lost or stop working properly. If you want your Chao and VMU saves to stay correct, save in-game and exit properly every time.
+**Always save inside the game the normal way and quit the game properly.** Do **not** rely on the emulator's save states (quick save / quick load / continue) for anything VMU-related — a save state does not keep the VMU in sync with the game, so your Chao can be lost or stop working properly. If you want your Chao and VMU saves to stay correct, save in-game and exit properly every time.
 
 # XD VMU-3 — Codex Handoff
 
