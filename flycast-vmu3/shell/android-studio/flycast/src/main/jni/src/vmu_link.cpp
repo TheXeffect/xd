@@ -9,6 +9,27 @@
 // attached only AFTER the peer's HELLO has been validated (version +
 // opposite role), not as soon as our own HELLO is queued — P7.3 must
 // not rise for a mispairing or a version mismatch.
+//
+// XD VMU-3 Fix 15 (vc30): session-end semantics. Xue's live test of
+// vc28 + XVMU connected and ran a Chao Adventure exchange, then the
+// link flapped Connected/Lost at frame rate and froze, and stale
+// sessions ("link already active", the peer never unplugging) needed
+// Play VMU fully closed and reopened. Root causes, all in this file:
+// (1) XD_LINK_DOWN was not terminal in xdLinkEmuSlice — the frame
+// after a socket death detached the cable, the still-validated HELLO
+// re-attached it the next frame, the still-dead socket detached it
+// again, forever. DOWN (like ERROR) now ends the session exactly
+// once, and a dead socket voids the HELLO before any attach.
+// (2) failSession left the transport up: the peer never saw the
+// failure and sat "Connected" on a half-open socket while this side
+// refused a new session. failSession and xdLinkStop now shutdown()
+// the data fd (tracked as g_activeFd) so an end on either side is an
+// immediate, clean close on both. (3) xdLinkStop now also resets the
+// whole protocol state (Link struct, HELLO counter, wire queues), so
+// Unplug provably leaves nothing behind. The wire protocol, HELLO
+// semantics and the credit rule are unchanged — nothing here can drop
+// a session for a stall; only the socket thread reporting a real
+// socket death (EOF / send / recv / poll error) ends one.
 
 #include "vmu_link.h"
 
@@ -107,6 +128,11 @@ std::atomic<bool> g_sockDown{false};
 std::atomic<bool> g_stopFlag{false};
 std::thread g_sockThread;
 int g_listenFd = -1;			// host mode, so stop can break the accept wait
+int g_activeFd = -1;			// Fix 15: the accepted/connected data fd,
+					// tracked like g_listenFd so the failure and
+					// stop paths can shutdown() it — the peer then
+					// sees the close at once instead of sitting on
+					// a half-open socket until its next send fails
 
 void wireOutPush(const uint8_t *p, size_t n)
 {
@@ -163,12 +189,34 @@ void protoFlush()
 	L.out.clear();
 }
 
+// Fix 15: tear the transport down WITHOUT joining the socket thread
+// (failSession runs on the frame loop; xdLinkStop joins later). The
+// stop flag ends the pump/accept loops, and shutdown() on both fds
+// makes the peer's pump see the close immediately — before this, a
+// failed session left the socket open, so the peer stayed "Connected"
+// on a dead session and this side refused a new Host/Join with
+// "already active" until Play VMU was closed and reopened.
+void killTransport()
+{
+	g_stopFlag.store(true);
+	if (g_listenFd >= 0)
+		shutdown(g_listenFd, SHUT_RDWR);
+	if (g_activeFd >= 0)
+		shutdown(g_activeFd, SHUT_RDWR);
+}
+
 void failSession(const std::string& why)
 {
 	if (g_attached && g_main != nullptr) {
 		EvmuSio_detachLink(g_main);
 		g_attached = false;
 	}
+	// The session is dead: a validated HELLO must never re-attach
+	// the cable after a failure (see the DOWN handling in
+	// xdLinkEmuSlice — that re-attach was the on-device flap).
+	L.helloOk = false;
+	if (g_mode == MODE_WIFI)
+		killTransport();
 	LINK_LOG("link error: %s", why.c_str());
 	setState(XD_LINK_ERROR, why);
 }
@@ -339,8 +387,10 @@ void socketThreadMain(bool host, std::string ip)
 	setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
 	int fl = fcntl(fd, F_GETFL, 0);
 	fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+	g_activeFd = fd;
 	pumpLoop(fd);
 	close(fd);
+	g_activeFd = -1;
 }
 
 EvmuDevice *createDeviceFrom(const std::string& path, std::string& err)
@@ -444,7 +494,23 @@ void xdLinkEmuSlice(unsigned cycles)
 	if (g_mode != MODE_WIFI || g_shadow == nullptr)
 		return;
 	int state = g_state.load();
-	if (state == XD_LINK_IDLE || state == XD_LINK_ERROR)
+	// Fix 15: DOWN is terminal too. Before this fix DOWN fell through
+	// to the not-attached branch below, where the still-validated
+	// HELLO re-attached the cable on the very next frame — then the
+	// still-dead socket detached it again the frame after. The link
+	// state (and P7.3) oscillated Connected/Lost at frame rate,
+	// which is exactly the connected/lost flapping and the VMU
+	// freeze Xue saw on device after a Chao exchange: the VMU
+	// program watched its cable being yanked in and out 60 times a
+	// second. A session now ends exactly once; only xdLinkStop
+	// (Unplug) clears it, and only a fresh Host/Join starts anew.
+	// Nothing in the live path treats a stall as link-down — the
+	// credit protocol has no timeouts once attached — so a transient
+	// stall can never reach this code; only the socket thread
+	// reporting a real socket death (EOF / send / recv / poll error)
+	// sets g_sockDown.
+	if (state == XD_LINK_IDLE || state == XD_LINK_ERROR
+			|| state == XD_LINK_DOWN)
 		return;
 
 	// Feed whatever the socket thread brought in.
@@ -466,6 +532,15 @@ void xdLinkEmuSlice(unsigned cycles)
 	}
 
 	if (!g_attached) {
+		// Fix 15: a dead socket is checked BEFORE the HELLO-attach,
+		// and it voids the HELLO — the cable must never be plugged
+		// in on a connection that is already gone.
+		if (g_sockDown.load()) {
+			L.helloOk = false;
+			setState(XD_LINK_DOWN,
+					"Link lost before it connected — unplug and try again");
+			return;
+		}
 		if (L.helloOk) {
 			if (EvmuSio_attachLink(g_main, g_shadow)) {
 				g_attached = true;
@@ -474,11 +549,6 @@ void xdLinkEmuSlice(unsigned cycles)
 			} else {
 				failSession("Link error: could not plug the cable in — unplugged");
 			}
-			return;
-		}
-		if (g_sockDown.load()) {
-			setState(XD_LINK_DOWN,
-					"Link lost before it connected — unplug and try again");
 			return;
 		}
 		if (L.helloSent && ++g_helloWaitFrames > HELLO_TIMEOUT_FRAMES) {
@@ -493,6 +563,7 @@ void xdLinkEmuSlice(unsigned cycles)
 	if (g_sockDown.load()) {
 		EvmuSio_detachLink(g_main);
 		g_attached = false;
+		L.helloOk = false;	// Fix 15: never re-attach (see above)
 		setState(XD_LINK_DOWN,
 				"Link lost — if a game is stuck on the link screen, tap Reset VMU");
 		LINK_LOG("wifi link down: data in=%u out=%u delivered=%u",
@@ -568,15 +639,32 @@ void xdLinkStop()
 		g_stopFlag.store(true);
 		if (g_listenFd >= 0)
 			shutdown(g_listenFd, SHUT_RDWR);
+		// Fix 15: shutdown the data fd too — the peer's pump sees
+		// the close immediately, so an Unplug here unplugs BOTH
+		// ends (before, the peer only found out when its own next
+		// send failed, and could sit "Connected" on a dead link).
+		if (g_activeFd >= 0)
+			shutdown(g_activeFd, SHUT_RDWR);
 		if (g_sockThread.joinable())
 			g_sockThread.join();
 		g_listenFd = -1;
+		g_activeFd = -1;
 		if (g_attached && g_main != nullptr)
 			EvmuSio_detachLink(g_main);
 		g_attached = false;
 		if (g_shadow != nullptr) {
 			EvmuDevice_unref(g_shadow);
 			g_shadow = nullptr;
+		}
+		// Fix 15: Unplug clears ALL protocol state, not just the
+		// transport — no HELLO, credit, queue or counter residue
+		// may leak into the next session.
+		L = Link();
+		g_helloWaitFrames = 0;
+		{
+			std::lock_guard<std::mutex> lock(g_wireMutex);
+			g_wireIn.clear();
+			g_wireOut.clear();
 		}
 	} else if (g_mode == MODE_LOCAL) {
 		if (g_main != nullptr)
@@ -601,9 +689,12 @@ void xdLinkAbortSocket()
 	g_stopFlag.store(true);
 	if (g_listenFd >= 0)
 		shutdown(g_listenFd, SHUT_RDWR);
+	if (g_activeFd >= 0)
+		shutdown(g_activeFd, SHUT_RDWR);
 	if (g_sockThread.joinable())
 		g_sockThread.join();
 	g_listenFd = -1;
+	g_activeFd = -1;
 	// Devices deliberately untouched: the caller quarantined them.
 	g_attached = false;
 	g_mode = MODE_NONE;

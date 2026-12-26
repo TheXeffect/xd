@@ -204,6 +204,38 @@ import java.util.Set;
  *   construction — the same route the stock Settings UI takes.
  *   The fallback remains, but every step of the route now logs
  *   under XD-VMU3, so a fallback can never be silent again.
+ *
+ * XD VMU-3 Fix 15 (vc30) additions:
+ * - The VMU Link panel moves to the top screen too (VmuLinkDialog,
+ *   same Dialog-on-activity mechanism as the VMU Screen settings):
+ *   Xue's vc28 test had it overflowing this short bottom screen —
+ *   Host and the lower buttons unreachable — and the manual-IP
+ *   field never raised the on-screen keyboard here, because an IME
+ *   does not target a secondary-display Presentation window. In
+ *   the dialog the IP field is an ordinary focusable EditText and
+ *   the keyboard raises on tap. The bottom panel remains only as
+ *   the (loudly logged) fallback; the bottom "VMU Link" button
+ *   keeps the Fix 13 toggle behavior for whichever route is open.
+ *   All link actions now live in shared onLink* callbacks, so the
+ *   dialog and the fallback panel can never disagree.
+ * - Parked vc28 item verified and fixed: the VMU Screen toggle
+ *   could desync — the VMU Image / VMU Link open handlers hid the
+ *   bottom fx panel with a bare setVisibility(GONE), leaving
+ *   fxSettingsOpen set and the "VMU Screen" button reading "Back"
+ *   with nothing open; the next tap then opened instead of
+ *   closing. Those hides now go through hideFxPanel(), which
+ *   resets the toggle state with the visibility, and
+ *   toggleFxSettings closes the fallback panel directly when it
+ *   is the route that's open.
+ * - Menu mode (Xue's ask, same day): while the game library is
+ *   being browsed on the top screen, the highlighted game's name
+ *   shows on THIS screen in large text (menuGameLabel, driven by
+ *   updateMenuGameLabel). The name is recorded natively where
+ *   the browser draws its items (gui.cpp: the item that is
+ *   nav-focused or hovered) and read via
+ *   JNIdc.guiHighlightedGameName while guiIsContentBrowser()
+ *   holds; starting a game hands the screen back to the VMU,
+ *   returning to the library restores the name.
  */
 public final class VmuPresentation extends Presentation {
 
@@ -393,6 +425,10 @@ public final class VmuPresentation extends Presentation {
     private VmuGlRenderer glRenderer;
     private final int[] glUpload = new int[VMU_WIDTH * VMU_HEIGHT];
     private TextView noVmuLabel;
+    // Fix 15: the menu-mode game name label (see onCreate) and the
+    // last name shown in it (churn guard for the poll).
+    private TextView menuGameLabel;
+    private String menuGameShown;
     private long lastChanged = -1;
     private boolean lastActive = true;
 
@@ -511,9 +547,14 @@ public final class VmuPresentation extends Presentation {
     private static final String NSD_SERVICE_TYPE = "_xdvmulink._tcp";
     private static final String NSD_SERVICE_NAME = "XD VMU Link";
     private LinearLayout linkPanel;
+    // Fix 15: the link menu's primary home is now a Dialog on the
+    // activity (VmuLinkDialog, top screen — the Fix 9 mechanism);
+    // linkPanel is only the fallback. linkTopPanel is non-null
+    // exactly while the dialog route is the open one.
+    private VmuLinkDialog linkTopPanel;
     // Fix 13 (vc28): same toggle treatment as the image panel —
-    // the "VMU Link" button flips to "Back" while the link panel
-    // is open (the panel's own in-panel Back button is gone), and
+    // the "VMU Link" button flips to "Back" while the link menu
+    // is open (no in-panel Back button anywhere), and
     // linkPanelOpen / setLinkPanelOpen keep the label in sync on
     // every open/close path.
     private Button linkButton;
@@ -584,6 +625,28 @@ public final class VmuPresentation extends Presentation {
         noVmuLabel.setVisibility(View.GONE);
         glArea.addView(noVmuLabel, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER));
+
+        // XD VMU-3 Fix 15: menu mode — while the game library is
+        // being browsed on the top screen, the highlighted game's
+        // name shows HERE, in large clear text (Xue's ask). The
+        // name comes from the native GUI (JNIdc.guiHighlighted-
+        // GameName, recorded where the browser draws its items);
+        // updateMenuGameLabel drives this label from the poll.
+        // Hidden whenever a game is running or Play VMU is active:
+        // the VMU owns this screen then.
+        menuGameLabel = new TextView(getContext());
+        menuGameLabel.setTextColor(Color.WHITE);
+        menuGameLabel.setTextSize(30);
+        menuGameLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        menuGameLabel.setGravity(Gravity.CENTER);
+        menuGameLabel.setShadowLayer(dp(3), 0, dp(2), Color.BLACK);
+        menuGameLabel.setMaxLines(3);
+        menuGameLabel.setPadding(dp(16), dp(16), dp(16), dp(16));
+        menuGameLabel.setVisibility(View.GONE);
+        glArea.addView(menuGameLabel, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER));
 
@@ -691,8 +754,11 @@ public final class VmuPresentation extends Presentation {
                 boolean show = !imagePanelOpen;
                 setImagePanelOpen(show, "toggle button");
                 if (show) {
-                    fxPanel.setVisibility(View.GONE);
-                    setLinkPanelOpen(false, "image panel opened");
+                    // Fix 15: hideFxPanel, not a bare setVisibility —
+                    // the bare hide left the VMU Screen toggle's
+                    // state (and its "Back" label) stale.
+                    hideFxPanel();
+                    closeLinkUi("image panel opened");
                     stopLinkDiscovery();
                     dismissFxSettings(); // Fix 8: one panel at a time
                     refreshImageList();
@@ -703,26 +769,19 @@ public final class VmuPresentation extends Presentation {
 
         // XD VMU-3 Fix 12: opens the VMU link panel (fifth button,
         // same equal-weight slot as the other four).
-        // Fix 13 (vc28): same toggle treatment — while the panel is
+        // Fix 13 (vc28): same toggle treatment — while the menu is
         // open this button reads "Back" and tapping it closes the
-        // panel (see setLinkPanelOpen).
+        // menu (see setLinkPanelOpen).
+        // Fix 15: the menu itself now opens on the TOP screen
+        // (toggleLinkPanel / VmuLinkDialog); this bottom panel is
+        // only the fallback route.
         linkButton = new Button(getContext());
         linkButton.setText("VMU Link");
         styleDcButtonSolid(linkButton, DC_PURPLE);
         linkButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean show = !linkPanelOpen;
-                setLinkPanelOpen(show, "toggle button");
-                if (show) {
-                    setImagePanelOpen(false, "link panel opened");
-                    fxPanel.setVisibility(View.GONE);
-                    dismissFxSettings(); // one panel at a time
-                    startLinkDiscovery();
-                    refreshLinkPanel();
-                } else {
-                    stopLinkDiscovery();
-                }
+                toggleLinkPanel();
             }
         });
         buttonRow.addView(linkButton, new LinearLayout.LayoutParams(buttonParams));
@@ -769,6 +828,14 @@ public final class VmuPresentation extends Presentation {
             exitPlayVmu();
         // Fix 8: never leave the top-screen settings orphaned either.
         dismissFxSettings();
+        // Fix 15: same for the top-screen link menu and its
+        // fallback panel (the dismiss listener also resets the
+        // toggle state; the explicit calls keep onStop correct
+        // even if the dialog was already gone).
+        dismissLinkUi();
+        if (linkPanel != null)
+            linkPanel.setVisibility(View.GONE);
+        setLinkPanelOpen(false, "presentation stopped");
         // Fix 12: NSD discovery/registration belong to the visible
         // presentation (exitPlayVmu above already stopped the native
         // link with the session).
@@ -784,7 +851,9 @@ public final class VmuPresentation extends Presentation {
         // Fix 12: keep the link panel's status live while it is open;
         // either way, keep the NSD host advertisement reconciled with
         // the native link state (session exit kills the link).
-        if (linkPanel != null && linkPanel.getVisibility() == View.VISIBLE)
+        // Fix 15: "open" now means either the top-screen dialog or
+        // the bottom fallback panel.
+        if (linkUiOpen())
             refreshLinkPanel();
         else
             reconcileLinkNsd();
@@ -792,6 +861,7 @@ public final class VmuPresentation extends Presentation {
             pollPlayVmu();
             return;
         }
+        updateMenuGameLabel();
         boolean active = JNIdc.vmuIsActive(VMU_ID);
         if (active != lastActive) {
             lastActive = active;
@@ -810,6 +880,47 @@ public final class VmuPresentation extends Presentation {
         // stops changing, until the blended output settles on it.
         if (newFrame || ghostSettling)
             renderFrame(false);
+    }
+
+    /**
+     * Fix 15: menu-mode name display. While the native GUI is in
+     * the content browser (GuiState::Main — the game library),
+     * show the highlighted game's name in large text; the native
+     * side records it from the browser's own item focus/hover, so
+     * what shows here is exactly the game whose cover is
+     * highlighted above. Leaving the browser (a game starts, the
+     * Settings open, …) hides the label and hands the screen back
+     * to the VMU feed; coming back to the library restores it.
+     * An empty name (nothing highlighted yet) keeps the previous
+     * behavior — the "No VMU" label logic below is untouched and
+     * its visibility is restored when the name label hides.
+     */
+    private void updateMenuGameLabel() {
+        if (menuGameLabel == null)
+            return;
+        String name = null;
+        if (JNIdc.guiIsContentBrowser()) {
+            name = JNIdc.guiHighlightedGameName();
+            if (name != null && name.trim().isEmpty())
+                name = null;
+        }
+        if (name == null) {
+            if (menuGameShown != null) {
+                menuGameShown = null;
+                menuGameLabel.setVisibility(View.GONE);
+                if (noVmuLabel != null)
+                    noVmuLabel.setVisibility(
+                            lastActive ? View.GONE : View.VISIBLE);
+            }
+            return;
+        }
+        if (!name.equals(menuGameShown)) {
+            menuGameShown = name;
+            menuGameLabel.setText(name);
+        }
+        menuGameLabel.setVisibility(View.VISIBLE);
+        if (noVmuLabel != null)
+            noVmuLabel.setVisibility(View.GONE);
     }
 
     // ------------------------------------------------------------------
@@ -1067,17 +1178,156 @@ public final class VmuPresentation extends Presentation {
                     + " — button now reads \"" + (open ? "Back" : "VMU Image") + "\"");
     }
 
+    /**
+     * Fix 15: setLinkPanelOpen now manages ONLY the toggle state
+     * and the button label — exactly like setFxSettingsOpen —
+     * because the link menu can live on either of two screens: the
+     * top-screen dialog (primary) or the bottom fallback panel.
+     * Visibility of each surface is managed by the route that owns
+     * it (toggleLinkPanel, handlePanelBack, closeLinkUi). It is
+     * idempotent: a path that repeats the current state changes
+     * nothing and logs nothing.
+     */
     private void setLinkPanelOpen(boolean open, String how) {
-        boolean changed = linkPanelOpen != open;
+        if (linkPanelOpen == open)
+            return;
         linkPanelOpen = open;
-        if (linkPanel != null)
-            linkPanel.setVisibility(open ? View.VISIBLE : View.GONE);
         if (linkButton != null)
             linkButton.setText(open ? "Back" : "VMU Link");
-        if (changed)
-            Log.i("XD-VMU3", "VMU Link toggle: panel "
-                    + (open ? "OPEN" : "CLOSED") + " via " + how
-                    + " — button now reads \"" + (open ? "Back" : "VMU Link") + "\"");
+        Log.i("XD-VMU3", "VMU Link toggle: menu "
+                + (open ? "OPEN" : "CLOSED") + " via " + how
+                + " — button now reads \"" + (open ? "Back" : "VMU Link") + "\"");
+    }
+
+    /** True while the link menu is up on either screen. */
+    private boolean linkUiOpen() {
+        return linkTopPanel != null
+                || (linkPanel != null && linkPanel.getVisibility() == View.VISIBLE);
+    }
+
+    /** Fix 15: close the top-screen link menu if it is open. */
+    void dismissLinkUi() {
+        if (linkTopPanel != null) {
+            try {
+                linkTopPanel.dismiss();
+            } catch (Exception ignored) {
+            }
+            linkTopPanel = null;
+        }
+    }
+
+    /** Closes the link menu on whichever screen it is on, and
+     * resets the toggle — the single "another surface opened"
+     * route, so no caller can leave a stale "Back" label behind. */
+    private void closeLinkUi(String how) {
+        dismissLinkUi();
+        if (linkPanel != null)
+            linkPanel.setVisibility(View.GONE);
+        setLinkPanelOpen(false, how);
+    }
+
+    /**
+     * Fix 15 (the parked vc28 item): hides the bottom VMU Screen
+     * fallback panel AND resets its toggle state together. The
+     * image/link open handlers used to hide the panel with a bare
+     * setVisibility(GONE): fxSettingsOpen stayed set, the
+     * "VMU Screen" button kept reading "Back" with nothing open,
+     * and the next tap opened the panel instead of closing it.
+     * (The dialog route never had this bug — its dismiss listener
+     * resets the state; this helper gives the fallback route the
+     * same guarantee.)
+     */
+    private void hideFxPanel() {
+        if (fxPanel != null && fxPanel.getVisibility() == View.VISIBLE) {
+            fxPanel.setVisibility(View.GONE);
+            setFxSettingsOpen(false, "another panel opened");
+        }
+    }
+
+    /**
+     * XD VMU-3 Fix 15: open/close the VMU Link menu. Primary route:
+     * VmuLinkDialog on the TOP screen (a Dialog hosted by the
+     * activity — the Fix 9 mechanism), so the bottom screen keeps
+     * showing the VMU at its normal size while the menu is up, and
+     * the menu's IP field can raise the on-screen keyboard (an IME
+     * never targets this Presentation's secondary-display window,
+     * which is why typing an IP into the old bottom panel failed).
+     * Fallback: the legacy bottom panel, used only if the
+     * top-screen route is unavailable — and never silently: every
+     * step of this route logs under XD-VMU3.
+     *
+     * The toggle contract is the Fix 11/13 one: opening sets the
+     * bottom button's label to "Back" (via setLinkPanelOpen);
+     * tapping it again closes the menu; a close inside the dialog
+     * (controller B / Back) reaches the dismiss listener below,
+     * which resets the same state — so the label cannot be left
+     * stale by any route.
+     */
+    void toggleLinkPanel() {
+        if (linkTopPanel != null) {
+            // The button (reading "Back" by now) closes the menu
+            // it opened. Null the field first so the state is
+            // already consistent when the dismiss listener runs;
+            // the listener re-asserts the same closed state.
+            VmuLinkDialog dialog = linkTopPanel;
+            linkTopPanel = null;
+            dialog.dismiss();
+            setLinkPanelOpen(false, "toggle button (Back)");
+            stopLinkDiscovery();
+            return;
+        }
+        if (linkPanel != null && linkPanel.getVisibility() == View.VISIBLE) {
+            // The bottom fallback is the open route: the toggle
+            // closes it directly.
+            linkPanel.setVisibility(View.GONE);
+            setLinkPanelOpen(false, "toggle button (Back)");
+            stopLinkDiscovery();
+            return;
+        }
+        if (hostActivity == null) {
+            Log.w("XD-VMU3", "VMU Link: no host activity, using the bottom panel");
+        } else {
+            VmuLinkDialog dialog = hostActivity.createVmuLinkDialog(this);
+            if (dialog == null) {
+                Log.w("XD-VMU3", "VMU Link: top-screen dialog unavailable"
+                        + " (creation failed, see above), using the bottom panel");
+            } else {
+                linkTopPanel = dialog;
+                dialog.setOnDismissListener(d -> {
+                    // Catch-all close path: controller B / Back
+                    // inside the dialog, dismissLinkUi(), or any
+                    // other dismissal lands here, so the toggle
+                    // button's label always resets.
+                    linkTopPanel = null;
+                    setLinkPanelOpen(false, "link dialog dismissed");
+                    stopLinkDiscovery();
+                });
+                try {
+                    dialog.show();
+                    Log.i("XD-VMU3", "VMU Link menu open on the top screen");
+                    setLinkPanelOpen(true, "toggle button (VMU Link)");
+                    setImagePanelOpen(false, "VMU Link menu opened");
+                    hideFxPanel();
+                    dismissFxSettings(); // one panel at a time
+                    startLinkDiscovery();
+                    rebuildLinkHosts();
+                    linkShownText = null; // force the dialog's first refresh
+                    refreshLinkPanel();
+                    return;
+                } catch (Exception e) {
+                    Log.e("XD-VMU3", "top-screen VMU Link menu failed to show,"
+                            + " using the bottom panel", e);
+                    linkTopPanel = null;
+                }
+            }
+        }
+        linkPanel.setVisibility(View.VISIBLE);
+        setImagePanelOpen(false, "VMU Link panel opened");
+        hideFxPanel();
+        dismissFxSettings(); // one panel at a time
+        startLinkDiscovery();
+        refreshLinkPanel();
+        setLinkPanelOpen(true, "toggle button (bottom panel fallback)");
     }
 
     boolean handlePanelBack(KeyEvent event) {
@@ -1091,6 +1341,12 @@ public final class VmuPresentation extends Presentation {
                 fxTopPanel.dismiss();
             return true;
         }
+        // Fix 15: same for the top-screen link menu.
+        if (linkTopPanel != null) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled())
+                linkTopPanel.dismiss();
+            return true;
+        }
         View panel = imagePanel != null && imagePanel.getVisibility() == View.VISIBLE
                 ? imagePanel : linkPanel != null && linkPanel.getVisibility() == View.VISIBLE
                 ? linkPanel : fxPanel;
@@ -1101,6 +1357,10 @@ public final class VmuPresentation extends Presentation {
             if (panel == imagePanel)
                 setImagePanelOpen(false, "hardware Back");
             else if (panel == linkPanel) {
+                // Fix 15: setLinkPanelOpen no longer touches
+                // visibility (the menu has two possible homes) —
+                // hide the fallback panel explicitly here.
+                linkPanel.setVisibility(View.GONE);
                 setLinkPanelOpen(false, "hardware Back");
                 stopLinkDiscovery();
             } else {
@@ -1215,15 +1475,7 @@ public final class VmuPresentation extends Presentation {
         hostButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String err = JNIdc.vmuLinkHostWifi();
-                if (err == null || err.isEmpty()) {
-                    weHost = true;
-                    linkLocalMessage = null;
-                    registerLinkService();
-                } else {
-                    linkLocalMessage = err;
-                }
-                refreshLinkPanel();
+                onLinkHostPressed();
             }
         });
         content.addView(hostButton, panelButtonParams());
@@ -1254,13 +1506,8 @@ public final class VmuPresentation extends Presentation {
             @Override
             public void onClick(View v) {
                 String ip = linkIpField.getText() == null
-                        ? "" : linkIpField.getText().toString().trim();
-                if (ip.isEmpty()) {
-                    linkLocalMessage = "Type the host XD's IP address first";
-                    refreshLinkPanel();
-                    return;
-                }
-                doJoinLink(ip);
+                        ? "" : linkIpField.getText().toString();
+                onLinkJoinIp(ip);
             }
         });
         ipRow.addView(joinButton, new LinearLayout.LayoutParams(dp(96), dp(48)));
@@ -1272,9 +1519,7 @@ public final class VmuPresentation extends Presentation {
         localButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String err = JNIdc.vmuLinkLocal(vmuImageCandidates());
-                linkLocalMessage = (err == null || err.isEmpty()) ? null : err;
-                refreshLinkPanel();
+                onLinkLocalPressed();
             }
         });
         content.addView(localButton, panelButtonParams());
@@ -1286,9 +1531,7 @@ public final class VmuPresentation extends Presentation {
         linkViewButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                JNIdc.vmuLinkSetActive(JNIdc.vmuLinkActive() == 1 ? 0 : 1);
-                linkShownText = null; // force a label refresh
-                refreshLinkPanel();
+                onLinkViewPressed();
             }
         });
         content.addView(linkViewButton, panelButtonParams());
@@ -1301,11 +1544,7 @@ public final class VmuPresentation extends Presentation {
         unplugButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                JNIdc.vmuLinkStop();
-                weHost = false;
-                unregisterLinkService();
-                linkLocalMessage = null;
-                refreshLinkPanel();
+                onLinkUnplugPressed();
             }
         });
         bottomRow.addView(unplugButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
@@ -1315,9 +1554,7 @@ public final class VmuPresentation extends Presentation {
         resetButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                JNIdc.vmuLinkReset();
-                linkLocalMessage = "VMU reset — the cable stayed plugged in";
-                refreshLinkPanel();
+                onLinkResetPressed();
             }
         });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
@@ -1346,7 +1583,74 @@ public final class VmuPresentation extends Presentation {
         refreshLinkPanel();
     }
 
-    /** Keeps the panel's status line + VMU switch label current. */
+    // ------------------------------------------------------------------
+    // Fix 15: the link actions, shared by the bottom fallback panel
+    // and the top-screen VmuLinkDialog — one implementation, so the
+    // two surfaces can never disagree about what a button does.
+    // ------------------------------------------------------------------
+
+    void onLinkHostPressed() {
+        String err = JNIdc.vmuLinkHostWifi();
+        if (err == null || err.isEmpty()) {
+            weHost = true;
+            linkLocalMessage = null;
+            registerLinkService();
+        } else {
+            linkLocalMessage = err;
+        }
+        refreshLinkPanel();
+    }
+
+    void onLinkJoinIp(String ip) {
+        String trimmed = ip == null ? "" : ip.trim();
+        if (trimmed.isEmpty()) {
+            linkLocalMessage = "Type the host XD's IP address first";
+            refreshLinkPanel();
+            return;
+        }
+        doJoinLink(trimmed);
+    }
+
+    void onLinkLocalPressed() {
+        String err = JNIdc.vmuLinkLocal(vmuImageCandidates());
+        linkLocalMessage = (err == null || err.isEmpty()) ? null : err;
+        refreshLinkPanel();
+    }
+
+    void onLinkViewPressed() {
+        JNIdc.vmuLinkSetActive(JNIdc.vmuLinkActive() == 1 ? 0 : 1);
+        linkShownText = null; // force a label refresh
+        refreshLinkPanel();
+    }
+
+    void onLinkUnplugPressed() {
+        JNIdc.vmuLinkStop();
+        weHost = false;
+        unregisterLinkService();
+        linkLocalMessage = null;
+        refreshLinkPanel();
+    }
+
+    void onLinkResetPressed() {
+        JNIdc.vmuLinkReset();
+        linkLocalMessage = "VMU reset — the cable stayed plugged in";
+        refreshLinkPanel();
+    }
+
+    /** The VMU 1<->2 switch label, or null when there is no second
+     * VMU (the switch stays hidden on both surfaces). */
+    private String linkViewLabel() {
+        String second = JNIdc.vmuLinkSecondPath();
+        if (second == null || second.isEmpty())
+            return null;
+        return JNIdc.vmuLinkActive() == 1
+                ? "Viewing VMU 2 (" + new File(second).getName() + ") — tap for VMU 1"
+                : "Viewing VMU 1 — tap for VMU 2 (" + new File(second).getName() + ")";
+    }
+
+    /** Keeps the link menu's status line + VMU switch label current,
+     * on whichever surface is showing it (Fix 15: both are updated;
+     * only the visible one is seen). */
     private void refreshLinkPanel() {
         if (linkStatus == null)
             return;
@@ -1365,16 +1669,17 @@ public final class VmuPresentation extends Presentation {
             return;
         linkShownText = sig;
         linkStatus.setText(text);
+        String viewLabel = linkViewLabel();
         if (linkViewButton != null) {
-            if (second != null && !second.isEmpty()) {
+            if (viewLabel != null) {
                 linkViewButton.setVisibility(View.VISIBLE);
-                linkViewButton.setText(JNIdc.vmuLinkActive() == 1
-                        ? "Viewing VMU 2 (" + new File(second).getName() + ") — tap for VMU 1"
-                        : "Viewing VMU 1 — tap for VMU 2 (" + new File(second).getName() + ")");
+                linkViewButton.setText(viewLabel);
             } else {
                 linkViewButton.setVisibility(View.GONE);
             }
         }
+        if (linkTopPanel != null)
+            linkTopPanel.refresh(text, viewLabel);
     }
 
     /** If the native link died (or the session ended) while we were
@@ -1391,6 +1696,10 @@ public final class VmuPresentation extends Presentation {
     }
 
     private void rebuildLinkHosts() {
+        // Fix 15: the top-screen menu shows the same discovered
+        // hosts; keep both lists in step.
+        if (linkTopPanel != null)
+            linkTopPanel.rebuildHosts(new HashMap<>(nsdHosts));
         if (linkHostsList == null)
             return;
         linkHostsList.removeAllViews();
@@ -1881,6 +2190,14 @@ public final class VmuPresentation extends Presentation {
             setPlayStatus("Finishing previous VMU session…");
             return;
         }
+        // Fix 15: the emulated VMU owns the screen in play mode —
+        // never leave the menu game-name label up over it. (The
+        // poll stops calling updateMenuGameLabel in play mode, so
+        // nothing re-shows it until the session ends.)
+        if (menuGameLabel != null) {
+            menuGameLabel.setVisibility(View.GONE);
+            menuGameShown = null;
+        }
         // XD VMU-3 Fix 3: a chosen image (VMU Image panel) overrides
         // the automatic priority pick. If the chosen file was deleted,
         // fall back to Automatic.
@@ -2282,6 +2599,15 @@ public final class VmuPresentation extends Presentation {
             setFxSettingsOpen(false, "toggle button (Back)");
             return;
         }
+        if (fxPanel != null && fxPanel.getVisibility() == View.VISIBLE) {
+            // Fix 15: the bottom fallback panel is the open route
+            // (the dialog route failed when it was opened) — the
+            // toggle closes it directly instead of opening the
+            // dialog over it while the button reads "Back".
+            fxPanel.setVisibility(View.GONE);
+            setFxSettingsOpen(false, "toggle button (Back)");
+            return;
+        }
         if (hostActivity == null) {
             Log.w("XD-VMU3", "VMU Screen: no host activity, using the bottom panel");
         } else {
@@ -2305,6 +2631,11 @@ public final class VmuPresentation extends Presentation {
                     setFxSettingsOpen(true, "toggle button (VMU Screen)");
                     fxPanel.setVisibility(View.GONE);
                     setImagePanelOpen(false, "VMU Screen settings opened");
+                    // Fix 15: one top-screen menu at a time — the
+                    // link dialog (if open) closes; its dismiss
+                    // listener resets the VMU Link toggle. (The
+                    // bottom link panel is untouched, as in vc28.)
+                    dismissLinkUi();
                     return;
                 } catch (Exception e) {
                     Log.e("XD-VMU3", "top-screen VMU settings failed to show,"

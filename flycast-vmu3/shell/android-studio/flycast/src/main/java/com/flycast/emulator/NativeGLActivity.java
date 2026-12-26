@@ -152,6 +152,32 @@ public final class NativeGLActivity extends BaseGLActivity {
         }
     }
 
+    // XD VMU-3 Fix 15: the VMU Link menu takes the same route as
+    // the VMU Screen settings — a Dialog hosted by this activity,
+    // so it lands on the TOP display (see createVmuFxDialog for why
+    // a Presentation aimed at the default display can never work
+    // on the Thor). Two wins over the old bottom-screen panel: the
+    // menu gets the big screen (the bottom panel overflowed it —
+    // Host and the lower buttons were unreachable), and its IP
+    // field sits in a normal focusable activity window, so the
+    // on-screen keyboard raises on tap (an IME does not target a
+    // Presentation window on a secondary display). Returns null
+    // only if the dialog cannot even be constructed (the caller
+    // then falls back to the bottom panel, and logs that it did).
+    VmuLinkDialog createVmuLinkDialog(VmuPresentation owner) {
+        Display bottom = owner.getDisplay();
+        int bottomId = bottom != null ? bottom.getDisplayId() : -1;
+        Log.i("XD-VMU3", "VMU Link: creating the link dialog on this"
+                + " activity's display (the VMU itself is on display "
+                + bottomId + ")");
+        try {
+            return new VmuLinkDialog(this, owner);
+        } catch (Exception e) {
+            Log.e("XD-VMU3", "VMU Link: failed to create the link dialog", e);
+            return null;
+        }
+    }
+
     private void dismissVmuPresentation() {
         if (mVmuPresentation != null) {
             try {

@@ -104,6 +104,27 @@ import java.util.regex.Pattern;
  * not been created), an unparsable tag, a missing APK asset, or any
  * other error leaves the app behaving exactly as it did before this
  * checker existed. No spinners, no error UI.
+ *
+ * Fix 15 (vc30) — the update prompt looped. Xue published release
+ * 1.1 (the vc29 APK), updated in-app, and later launches kept
+ * prompting for 1.1. Root cause: the Fix 13 rule above. The
+ * installed versionName ("XD-VMU3-v29") carries NO dotted version,
+ * so ANY dotted tag counted as newer — including the tag of the
+ * very release the installed build came from. Installing the
+ * update could never satisfy the check. Two-part fix:
+ *   1. The build's own public release version is baked in as
+ *      PUBLIC_VERSION ("1.2" for vc30; vc28 shipped as 1.0, vc29
+ *      as 1.1). When the installed versionName has no dotted
+ *      version, the dotted comparison now runs against
+ *      PUBLIC_VERSION instead of treating every dotted tag as
+ *      newer: tag 1.1 and 1.2 do not prompt on vc30, tag 1.3
+ *      does. The build-number tag path is unchanged.
+ *   2. Belt-and-braces: when an in-app download completes and is
+ *      handed to the installer, that release's kind key (e.g.
+ *      "d:1.1") is written to the same dismissal memory "Later"
+ *      uses, so a downloaded release can never prompt again on
+ *      this build even if its tag and this build's baked version
+ *      disagree (a re-posted or mis-tagged release).
  */
 public final class UpdateChecker {
     private static final String TAG = "XD-UpdateCheck";
@@ -111,6 +132,14 @@ public final class UpdateChecker {
             "https://api.github.com/repos/TheXeffect/xd/releases/latest";
     private static final String PREFS_NAME = "update_checker";
     private static final String KEY_DISMISSED_VERSION = "dismissed_version";
+    // Fix 15: this build's own public release version (vc28 shipped
+    // as 1.0, vc29 as 1.1, this build as 1.2). The installed
+    // versionName ("XD-VMU3-vNN") carries no dotted version, so the
+    // dotted comparison uses this baked value — see the class doc
+    // for the prompt loop it fixes. Bump this with every release.
+    private static final String PUBLIC_VERSION = "1.2";
+    private static final int[] PUBLIC_VERSION_DOTTED =
+            parseDottedVersion(PUBLIC_VERSION);
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 10_000;
 
@@ -165,6 +194,13 @@ public final class UpdateChecker {
     private static String[] fetchLatestRelease(Context context) throws Exception {
         Integer installed = installedBuildNumber(context);
         int[] installedDotted = installedDottedVersion(context);
+        // Fix 15: the "XD-VMU3-vNN" versionName has no dotted
+        // version — fall back to the baked PUBLIC_VERSION so a
+        // dotted release tag is compared against the public
+        // release THIS build shipped as, not treated as newer
+        // just for being dotted (the vc29/1.1 prompt loop).
+        if (installedDotted == null)
+            installedDotted = PUBLIC_VERSION_DOTTED;
         if (installed == null && installedDotted == null)
             return null;
         HttpURLConnection connection =
@@ -336,9 +372,11 @@ public final class UpdateChecker {
         boolean isNewerThan(Integer installedBuild, int[] installedDotted) {
             if (dotted != null) {
                 // Both sides dotted: the dotted comparison alone
-                // decides. Only this side dotted: the installed
-                // build predates public versioning, so any dotted
-                // public release is newer (see the class doc).
+                // decides. Since Fix 15 the caller passes the
+                // baked PUBLIC_VERSION when the versionName has
+                // no dotted version, so the null case is only a
+                // formality (Fix 13 treated it as always-newer —
+                // that was the prompt loop; see the class doc).
                 return installedDotted == null
                         || compareDotted(dotted, installedDotted) > 0;
             }
@@ -389,7 +427,7 @@ public final class UpdateChecker {
                 .setTitle("Update available: " + versionLabel)
                 .setMessage("There's an update — do you want to download?")
                 .setPositiveButton("Download", (dialog, which) ->
-                        downloadAndInstall(activity, downloadUrl))
+                        downloadAndInstall(activity, downloadUrl, releaseKey))
                 .setNegativeButton("Later", (dialog, which) ->
                         rememberDismissed(activity, releaseKey))
                 .setOnCancelListener(dialog -> rememberDismissed(activity, releaseKey))
@@ -404,7 +442,7 @@ public final class UpdateChecker {
      * the file is complete.
      */
     private static void downloadAndInstall(final Activity activity,
-            final String downloadUrl) {
+            final String downloadUrl, final String releaseKey) {
         final Context appContext = activity.getApplicationContext();
         final File outFile = new File(
                 new File(appContext.getCacheDir(), "updates"), "xd-update.apk");
@@ -448,8 +486,18 @@ public final class UpdateChecker {
                     if (activity.isFinishing() || activity.isDestroyed())
                         return;
                     if (success) {
-                        if (!launchInstaller(activity, outFile))
+                        if (launchInstaller(activity, outFile)) {
+                            // Fix 15 (belt-and-braces): the
+                            // release was downloaded and handed to
+                            // the installer — remember it in the
+                            // same dismissal memory "Later" uses,
+                            // so this version can never prompt
+                            // again on this build (see the class
+                            // doc's Fix 15 paragraph).
+                            rememberDismissed(activity, releaseKey);
+                        } else {
                             openInBrowser(activity, downloadUrl);
+                        }
                     } else {
                         openInBrowser(activity, downloadUrl);
                     }

@@ -22,8 +22,8 @@ android {
         applicationId = "com.xue.xd"
         minSdk = 21
         targetSdk = 36
-        versionCode = 29
-        versionName = "XD-VMU3-v29"
+        versionCode = 30
+        versionName = "XD-VMU3-v30"
         vectorDrawables.useSupportLibrary = true
 
         externalNativeBuild {

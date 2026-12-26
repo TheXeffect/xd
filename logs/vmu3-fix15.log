@@ -1,0 +1,464 @@
+mem gate 1: MemAvailable=574488kB streak=0/3
+mem gate 2: MemAvailable=546368kB streak=0/3
+mem gate 3: MemAvailable=491860kB streak=0/3
+mem gate 4: MemAvailable=443092kB streak=0/3
+mem gate 5: MemAvailable=428932kB streak=0/3
+mem gate 6: MemAvailable=392168kB streak=0/3
+mem gate 7: MemAvailable=374000kB streak=0/3
+mem gate 8: MemAvailable=333080kB streak=0/3
+mem gate 9: MemAvailable=333060kB streak=0/3
+mem gate 10: MemAvailable=404800kB streak=0/3
+
+================================================================
+FIX 15 ADDENDUM (added 2026-12-25 ~17:07 CST, while this build was
+still in the memory gate — the UpdateChecker.java edit below landed
+before Gradle started): the update prompt LOOPS after updating.
+Xue published release 1.1 (the vc29 APK), updated in-app, and XD
+kept prompting for 1.1 on later launches.
+
+Root cause: the vc28/vc29 (Fix 13) checker rule — the installed
+versionName "XD-VMU3-vNN" carries NO dotted public version, and a
+dotted release tag counted as newer whenever the installed build
+had no dotted version. So tag 1.1 always read newer than the vc29
+build the 1.1 release actually contained; installing the update
+could never satisfy the check.
+
+Fix (UpdateChecker.java, two parts):
+1. PUBLIC_VERSION = "1.2" baked into the checker (vc28 shipped as
+   public 1.0, vc29 as 1.1, this build ships as 1.2). When the
+   installed versionName has no dotted version, fetchLatestRelease
+   now falls back to PUBLIC_VERSION_DOTTED, so a dotted tag is
+   compared component-wise against 1.2: equal or older = no
+   prompt. Build-number tag path and fail-silent behavior
+   unchanged.
+2. Belt-and-braces: downloadAndInstall now takes the release's
+   kind key, and when an in-app download completes AND the
+   installer handoff succeeds, that key (e.g. "d:1.1") is written
+   to the same dismissal memory "Later" uses — a downloaded
+   release can never prompt again on a build whose baked version
+   predates it (re-posted / mis-tagged release guard).
+
+Logic verification (stub harness: the comparison code extracted
+VERBATIM from the shipped UpdateChecker.java by a brace-matching
+script — parseBuildNumber / parseDottedVersion / compareDotted /
+joinDotted / ReleaseVersion / dismissedCovers + the PUBLIC_VERSION
+constant — compiled and run on the desktop JDK; harness saved in
+vmu-link-spike/fix15/work/upd-stub/):
+  installed build number from versionName: 30
+  installed dotted from versionName: null
+  effective installed dotted (PUBLIC_VERSION=1.2): [1, 2]
+  tag 1.1 -> key=d:1.1 prompts=false     <- the loop case: FIXED
+  tag 1.2 -> key=d:1.2 prompts=false     <- equal: no prompt
+  tag 1.3 -> key=d:1.3 prompts=true      <- genuinely newer: prompts
+  tag v1.3 -> key=d:1.3 prompts=true
+  tag v30 -> key=b:30 prompts=false      <- build path unchanged
+  tag v31 -> key=b:31 prompts=true
+  tag XD-VMU3-v31 -> key=b:31 prompts=true
+  dismissed d:1.1 covers candidate d:1.1: true
+  dismissed d:1.1 covers candidate d:1.2: false
+  dismissed d:1.1 covers candidate d:1.0: true
+Reasoning: with PUBLIC_VERSION "1.2" the dotted comparison is
+[1,1] < [1,2] (1.1 no prompt), [1,2] == [1,2] (1.2 no prompt),
+[1,3] > [1,2] (1.3 prompts) — exactly the required behavior, and
+the build-number path is byte-for-byte the vc28 logic.
+================================================================
+
+mem gate 11: MemAvailable=428600kB streak=0/3
+mem gate 12: MemAvailable=377872kB streak=0/3
+mem gate 13: MemAvailable=293188kB streak=0/3
+mem gate 14: MemAvailable=268988kB streak=0/3
+mem gate 15: MemAvailable=252968kB streak=0/3
+mem gate 16: MemAvailable=214252kB streak=0/3
+mem gate 17: MemAvailable=286724kB streak=0/3
+mem gate 18: MemAvailable=211468kB streak=0/3
+mem gate 19: MemAvailable=319052kB streak=0/3
+mem gate 20: MemAvailable=249532kB streak=0/3
+mem gate 21: MemAvailable=236908kB streak=0/3
+mem gate 22: MemAvailable=277076kB streak=0/3
+mem gate 23: MemAvailable=290448kB streak=0/3
+mem gate 24: MemAvailable=361028kB streak=0/3
+mem gate 25: MemAvailable=329144kB streak=0/3
+mem gate 26: MemAvailable=327984kB streak=0/3
+mem gate 27: MemAvailable=238560kB streak=0/3
+mem gate 28: MemAvailable=272724kB streak=0/3
+mem gate 29: MemAvailable=168720kB streak=0/3
+mem gate 30: MemAvailable=319740kB streak=0/3
+mem gate 31: MemAvailable=272180kB streak=0/3
+mem gate 32: MemAvailable=297540kB streak=0/3
+mem gate 33: MemAvailable=474172kB streak=0/3
+mem gate 34: MemAvailable=380644kB streak=0/3
+mem gate 35: MemAvailable=345760kB streak=0/3
+mem gate 36: MemAvailable=241536kB streak=0/3
+mem gate 37: MemAvailable=125440kB streak=0/3
+mem gate 38: MemAvailable=126536kB streak=0/3
+mem gate 39: MemAvailable=134108kB streak=0/3
+mem gate 40: MemAvailable=223220kB streak=0/3
+mem gate 41: MemAvailable=274232kB streak=0/3
+mem gate 42: MemAvailable=213496kB streak=0/3
+mem gate 43: MemAvailable=294048kB streak=0/3
+mem gate 44: MemAvailable=380792kB streak=0/3
+mem gate 45: MemAvailable=284768kB streak=0/3
+mem gate 46: MemAvailable=279024kB streak=0/3
+mem gate 47: MemAvailable=814096kB streak=0/3
+mem gate 48: MemAvailable=828160kB streak=0/3
+mem gate 49: MemAvailable=715260kB streak=0/3
+mem gate 50: MemAvailable=663700kB streak=0/3
+mem gate 51: MemAvailable=577528kB streak=0/3
+mem gate 52: MemAvailable=516800kB streak=0/3
+mem gate 53: MemAvailable=529940kB streak=0/3
+mem gate 54: MemAvailable=513032kB streak=0/3
+mem gate 55: MemAvailable=464184kB streak=0/3
+mem gate 56: MemAvailable=428280kB streak=0/3
+mem gate 57: MemAvailable=390048kB streak=0/3
+mem gate 58: MemAvailable=336640kB streak=0/3
+mem gate 59: MemAvailable=284832kB streak=0/3
+mem gate 60: MemAvailable=253444kB streak=0/3
+mem gate 61: MemAvailable=205364kB streak=0/3
+mem gate 62: MemAvailable=240352kB streak=0/3
+mem gate 63: MemAvailable=358772kB streak=0/3
+mem gate 64: MemAvailable=282512kB streak=0/3
+mem gate 65: MemAvailable=313692kB streak=0/3
+mem gate 66: MemAvailable=273276kB streak=0/3
+mem gate 67: MemAvailable=301772kB streak=0/3
+mem gate 68: MemAvailable=304020kB streak=0/3
+mem gate 69: MemAvailable=326212kB streak=0/3
+mem gate 70: MemAvailable=237304kB streak=0/3
+mem gate 71: MemAvailable=241600kB streak=0/3
+mem gate 72: MemAvailable=253008kB streak=0/3
+mem gate 73: MemAvailable=560728kB streak=0/3
+mem gate 74: MemAvailable=470364kB streak=0/3
+mem gate 75: MemAvailable=528028kB streak=0/3
+mem gate 76: MemAvailable=1140348kB streak=0/3
+mem gate 77: MemAvailable=1059564kB streak=0/3
+mem gate 78: MemAvailable=828240kB streak=0/3
+mem gate 79: MemAvailable=716388kB streak=0/3
+mem gate 80: MemAvailable=669084kB streak=0/3
+mem gate 81: MemAvailable=617876kB streak=0/3
+mem gate 82: MemAvailable=612328kB streak=0/3
+mem gate 83: MemAvailable=649396kB streak=0/3
+mem gate 84: MemAvailable=550404kB streak=0/3
+mem gate 85: MemAvailable=558228kB streak=0/3
+mem gate 86: MemAvailable=489776kB streak=0/3
+mem gate 87: MemAvailable=505392kB streak=0/3
+mem gate 88: MemAvailable=258360kB streak=0/3
+mem gate 89: MemAvailable=238480kB streak=0/3
+mem gate 90: MemAvailable=341872kB streak=0/3
+mem gate 91: MemAvailable=653464kB streak=0/3
+mem gate 92: MemAvailable=568068kB streak=0/3
+mem gate 93: MemAvailable=495540kB streak=0/3
+mem gate 94: MemAvailable=423848kB streak=0/3
+mem gate 95: MemAvailable=413472kB streak=0/3
+mem gate 96: MemAvailable=357000kB streak=0/3
+mem gate 97: MemAvailable=329288kB streak=0/3
+mem gate 98: MemAvailable=322768kB streak=0/3
+mem gate 99: MemAvailable=300888kB streak=0/3
+mem gate 100: MemAvailable=365236kB streak=0/3
+mem gate 101: MemAvailable=325524kB streak=0/3
+mem gate 102: MemAvailable=202660kB streak=0/3
+mem gate 103: MemAvailable=213284kB streak=0/3
+mem gate 104: MemAvailable=230480kB streak=0/3
+mem gate 105: MemAvailable=897924kB streak=0/3
+mem gate 106: MemAvailable=883856kB streak=0/3
+mem gate 107: MemAvailable=686176kB streak=0/3
+mem gate 108: MemAvailable=473568kB streak=0/3
+mem gate 109: MemAvailable=528012kB streak=0/3
+mem gate 110: MemAvailable=470044kB streak=0/3
+mem gate 111: MemAvailable=402596kB streak=0/3
+mem gate 112: MemAvailable=410512kB streak=0/3
+mem gate 113: MemAvailable=550732kB streak=0/3
+mem gate 114: MemAvailable=548144kB streak=0/3
+mem gate 115: MemAvailable=454944kB streak=0/3
+mem gate 116: MemAvailable=356956kB streak=0/3
+mem gate 117: MemAvailable=366296kB streak=0/3
+mem gate 118: MemAvailable=393432kB streak=0/3
+mem gate 119: MemAvailable=327480kB streak=0/3
+mem gate 120: MemAvailable=289196kB streak=0/3
+mem gate 121: MemAvailable=228284kB streak=0/3
+mem gate 122: MemAvailable=442452kB streak=0/3
+mem gate 123: MemAvailable=364860kB streak=0/3
+mem gate 124: MemAvailable=360048kB streak=0/3
+mem gate 125: MemAvailable=346732kB streak=0/3
+mem gate 126: MemAvailable=275656kB streak=0/3
+mem gate 127: MemAvailable=311528kB streak=0/3
+mem gate 128: MemAvailable=241564kB streak=0/3
+mem gate 129: MemAvailable=301072kB streak=0/3
+mem gate 130: MemAvailable=221460kB streak=0/3
+mem gate 131: MemAvailable=269108kB streak=0/3
+mem gate 132: MemAvailable=473004kB streak=0/3
+mem gate 133: MemAvailable=463480kB streak=0/3
+mem gate 134: MemAvailable=163968kB streak=0/3
+mem gate 135: MemAvailable=164140kB streak=0/3
+mem gate 136: MemAvailable=194692kB streak=0/3
+mem gate 137: MemAvailable=184332kB streak=0/3
+mem gate 138: MemAvailable=289368kB streak=0/3
+mem gate 139: MemAvailable=305384kB streak=0/3
+mem gate 140: MemAvailable=269324kB streak=0/3
+mem gate 141: MemAvailable=281408kB streak=0/3
+mem gate 142: MemAvailable=274800kB streak=0/3
+mem gate 143: MemAvailable=196828kB streak=0/3
+mem gate 144: MemAvailable=91400kB streak=0/3
+mem gate 145: MemAvailable=83964kB streak=0/3
+mem gate 146: MemAvailable=292472kB streak=0/3
+mem gate 147: MemAvailable=215964kB streak=0/3
+mem gate 148: MemAvailable=257020kB streak=0/3
+mem gate 149: MemAvailable=102572kB streak=0/3
+mem gate 150: MemAvailable=225272kB streak=0/3
+mem gate 151: MemAvailable=311476kB streak=0/3
+mem gate 152: MemAvailable=271356kB streak=0/3
+mem gate 153: MemAvailable=285712kB streak=0/3
+mem gate 154: MemAvailable=219304kB streak=0/3
+mem gate 155: MemAvailable=114136kB streak=0/3
+mem gate 156: MemAvailable=363808kB streak=0/3
+mem gate 157: MemAvailable=276416kB streak=0/3
+mem gate 158: MemAvailable=130828kB streak=0/3
+mem gate 159: MemAvailable=457068kB streak=0/3
+mem gate 160: MemAvailable=363296kB streak=0/3
+mem gate 161: MemAvailable=334464kB streak=0/3
+mem gate 162: MemAvailable=300520kB streak=0/3
+mem gate 163: MemAvailable=293016kB streak=0/3
+mem gate 164: MemAvailable=300760kB streak=0/3
+mem gate 165: MemAvailable=523772kB streak=0/3
+mem gate 166: MemAvailable=476636kB streak=0/3
+mem gate 167: MemAvailable=431636kB streak=0/3
+mem gate 168: MemAvailable=372604kB streak=0/3
+mem gate 169: MemAvailable=339644kB streak=0/3
+mem gate 170: MemAvailable=248592kB streak=0/3
+mem gate 171: MemAvailable=146268kB streak=0/3
+mem gate 172: MemAvailable=225612kB streak=0/3
+mem gate 173: MemAvailable=110916kB streak=0/3
+mem gate 174: MemAvailable=780388kB streak=0/3
+mem gate 175: MemAvailable=633776kB streak=0/3
+mem gate 176: MemAvailable=672004kB streak=0/3
+mem gate 177: MemAvailable=582416kB streak=0/3
+mem gate 178: MemAvailable=551436kB streak=0/3
+mem gate 179: MemAvailable=484804kB streak=0/3
+mem gate 180: MemAvailable=448880kB streak=0/3
+mem gate 181: MemAvailable=468596kB streak=0/3
+mem gate 182: MemAvailable=391864kB streak=0/3
+mem gate 183: MemAvailable=274660kB streak=0/3
+mem gate 184: MemAvailable=494252kB streak=0/3
+mem gate 185: MemAvailable=579732kB streak=0/3
+mem gate 186: MemAvailable=539324kB streak=0/3
+mem gate 187: MemAvailable=502716kB streak=0/3
+mem gate 188: MemAvailable=463872kB streak=0/3
+mem gate 189: MemAvailable=374292kB streak=0/3
+mem gate 190: MemAvailable=444904kB streak=0/3
+mem gate 191: MemAvailable=361704kB streak=0/3
+mem gate 192: MemAvailable=348604kB streak=0/3
+mem gate 193: MemAvailable=318984kB streak=0/3
+mem gate 194: MemAvailable=224132kB streak=0/3
+mem gate 195: MemAvailable=277392kB streak=0/3
+mem gate 196: MemAvailable=570512kB streak=0/3
+mem gate 197: MemAvailable=458064kB streak=0/3
+mem gate 198: MemAvailable=454936kB streak=0/3
+mem gate 199: MemAvailable=300728kB streak=0/3
+mem gate 200: MemAvailable=338428kB streak=0/3
+mem gate 201: MemAvailable=277536kB streak=0/3
+mem gate 202: MemAvailable=314852kB streak=0/3
+mem gate 203: MemAvailable=274028kB streak=0/3
+mem gate 204: MemAvailable=269768kB streak=0/3
+mem gate 205: MemAvailable=234812kB streak=0/3
+mem gate 206: MemAvailable=209836kB streak=0/3
+mem gate 207: MemAvailable=251348kB streak=0/3
+mem gate 208: MemAvailable=364208kB streak=0/3
+mem gate 209: MemAvailable=376308kB streak=0/3
+mem gate 210: MemAvailable=227208kB streak=0/3
+mem gate 211: MemAvailable=277428kB streak=0/3
+mem gate 212: MemAvailable=173568kB streak=0/3
+mem gate 213: MemAvailable=395460kB streak=0/3
+mem gate 214: MemAvailable=314088kB streak=0/3
+mem gate 215: MemAvailable=343984kB streak=0/3
+mem gate 216: MemAvailable=278508kB streak=0/3
+mem gate 217: MemAvailable=240884kB streak=0/3
+mem gate 218: MemAvailable=255076kB streak=0/3
+mem gate 219: MemAvailable=276740kB streak=0/3
+mem gate 220: MemAvailable=206836kB streak=0/3
+mem gate 221: MemAvailable=262908kB streak=0/3
+mem gate 222: MemAvailable=238444kB streak=0/3
+mem gate 223: MemAvailable=265852kB streak=0/3
+mem gate 224: MemAvailable=260200kB streak=0/3
+mem gate 225: MemAvailable=232472kB streak=0/3
+mem gate 226: MemAvailable=265960kB streak=0/3
+mem gate 227: MemAvailable=284800kB streak=0/3
+mem gate 228: MemAvailable=298116kB streak=0/3
+mem gate 229: MemAvailable=296296kB streak=0/3
+mem gate 230: MemAvailable=295784kB streak=0/3
+mem gate 231: MemAvailable=413484kB streak=0/3
+
+================================================================
+RE-RUN after memory-gate timeout (gate never saw 1.5 GB free in
+240 checks — sibling builds held the box). Same script, same
+tree state (all Fix 15 sources incl. the update-loop fix and the
+menu game-name display are in). Appending to the same log.
+================================================================
+
+mem gate 1: MemAvailable=1743164kB streak=1/3
+mem gate 2: MemAvailable=1666560kB streak=2/3
+mem gate 3: MemAvailable=1568316kB streak=3/3
+XD_KS_PASS length: 10
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/flycast-inspect/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :flycast:preBuild UP-TO-DATE
+> Task :flycast:preDebugBuild UP-TO-DATE
+> Task :flycast:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :flycast:generateDebugResources UP-TO-DATE
+> Task :flycast:packageDebugResources UP-TO-DATE
+> Task :flycast:processDebugNavigationResources UP-TO-DATE
+> Task :flycast:parseDebugLocalResources UP-TO-DATE
+> Task :flycast:generateDebugRFile UP-TO-DATE
+> Task :flycast:compileDebugKotlin NO-SOURCE
+> Task :flycast:javaPreCompileDebug UP-TO-DATE
+
+> Task :flycast:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :flycast:generateDebugAssets UP-TO-DATE
+> Task :flycast:mergeDebugAssets UP-TO-DATE
+> Task :flycast:compressDebugAssets UP-TO-DATE
+> Task :flycast:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :flycast:processDebugJavaRes NO-SOURCE
+> Task :flycast:mergeDebugJavaResource UP-TO-DATE
+> Task :flycast:checkDebugDuplicateClasses UP-TO-DATE
+> Task :flycast:desugarDebugFileDependencies UP-TO-DATE
+> Task :flycast:mergeExtDexDebug UP-TO-DATE
+> Task :flycast:mergeLibDexDebug UP-TO-DATE
+> Task :flycast:checkDebugAarMetadata UP-TO-DATE
+> Task :flycast:mapDebugSourceSetPaths UP-TO-DATE
+> Task :flycast:compileDebugNavigationResources UP-TO-DATE
+> Task :flycast:mergeDebugResources UP-TO-DATE
+> Task :flycast:createDebugCompatibleScreenManifests
+> Task :flycast:extractDeepLinksDebug UP-TO-DATE
+> Task :flycast:processDebugMainManifest
+> Task :flycast:processDebugManifest
+> Task :flycast:processDebugManifestForPackage
+> Task :flycast:processDebugResources
+> Task :flycast:dexBuilderDebug
+> Task :flycast:mergeProjectDexDebug
+
+> Task :flycast:configureCMakeDebug[arm64-v8a]
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+[CXX5304] Observed package id 'platforms;android-37.0' in inconsistent location '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0-2' (Expected '/home/hatch/workspace/android-toolchain/sdk/platforms/android-37.0')
+
+> Task :flycast:buildCMakeDebug[arm64-v8a]
+C/C++: ninja: Entering directory `/home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/.cxx/Debug/33m1j2n3/arm64-v8a'
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/ui/gui_font.cpp:173:13: warning: unused function 'registerFont' [-Wunused-function]
+C/C++:   173 | static void registerFont(std::initializer_list<std::vector<FontEntry>*> targets, const FontEntry& entry)
+C/C++:       |             ^~~~~~~~~~~~
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/ui/gui.cpp:37:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/ui/boxart/boxart.h:20:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/ui/boxart/scraper.h:22:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/deps/json/json.hpp:23545:35: warning: identifier '_json' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23545 | inline nlohmann::json operator "" _json(const char* s, std::size_t n)
+C/C++:        |                       ~~~~~~~~~~~~^~~~~
+C/C++:        |                       operator""_json
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/deps/json/json.hpp:23553:49: warning: identifier '_json_pointer' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+C/C++:  23553 | inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
+C/C++:        |                                     ~~~~~~~~~~~~^~~~~~~~~~~~~
+C/C++:        |                                     operator""_json_pointer
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/ui/gui.cpp:889:20: warning: unused function 'gui_display_demo' [-Wunused-function]
+C/C++:   889 | inline static void gui_display_demo() {
+C/C++:       |                    ^~~~~~~~~~~~~~~~
+C/C++: 3 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/ui/settings_general.cpp:38:13: warning: unused function 'manageSinglePath' [-Wunused-function]
+C/C++:    38 | static void manageSinglePath(const char* label, const char *popupName, config::Option<std::string, false>& pathOption, const char* helpText)
+C/C++:       |             ^~~~~~~~~~~~~~~~
+C/C++: 1 warning generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/src/Android.cpp:433:2: warning: misleading indentation; statement is not part of the previous 'if' [-Wmisleading-indentation]
+C/C++:   433 |         std::string filesPath = jni::String(jfilesPath, false).to_string();
+C/C++:       |         ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/src/Android.cpp:430:5: note: previous statement is here
+C/C++:   430 |     if (g_jvm == NULL)
+C/C++:       |     ^
+C/C++: 1 warning generated.
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/src/vmu_link.cpp:34:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/src/vmu_link.h:40:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/libevmu/lib/api/evmu/hw/evmu_device.h:18:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/libevmu/lib/api/evmu/hw/../hw/evmu_rom.h:25:
+C/C++: In file included from /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/libevmu/lib/lib/libgimbal/lib/api/gimbal/utils/gimbal_date_time.h:20:
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/libevmu/lib/lib/libgimbal/lib/api/gimbal/utils/../platform/gimbal_time_.h:14:9: warning: 'TIME_UTC' macro redefined [-Wmacro-redefined]
+C/C++:    14 | #define TIME_UTC 1
+C/C++:       |         ^
+C/C++: /home/hatch/workspace/android-toolchain/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/time.h:447:9: note: previous definition is here
+C/C++:   447 | #define TIME_UTC (CLOCK_REALTIME+1)
+C/C++:       |         ^
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/flycast/src/main/jni/src/vmu_link.cpp:137:6: warning: unused function 'wireOutPush' [-Wunused-function]
+C/C++:   137 | void wireOutPush(const uint8_t *p, size_t n)
+C/C++:       |      ^~~~~~~~~~~
+C/C++: 2 warnings generated.
+C/C++: /home/hatch/workspace/flycast-inspect/flycast-vmu3/core/rend/vulkan/vulkan_context.cpp:1051:15: warning: unused variable 'res' [-Wunused-variable]
+C/C++:  1051 |                         vk::Result res = swappyvk::present(presentQueue, vk::PresentInfoKHR(1, &(*renderCompleteSemaphores[currentImage]), 1, &(*swapChain), &currentImage));
+C/C++:       |                                    ^~~
+C/C++: 1 warning generated.
+
+> Task :flycast:mergeDebugJniLibFolders UP-TO-DATE
+> Task :flycast:mergeDebugNativeLibs
+> Task :flycast:stripDebugDebugSymbols
+> Task :flycast:validateSigningDebug UP-TO-DATE
+> Task :flycast:writeDebugAppMetadata UP-TO-DATE
+> Task :flycast:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :flycast:packageDebug
+> Task :flycast:createDebugApkListingFileRedirect
+> Task :flycast:assembleDebug
+
+[Incubating] Problems report is available at: file:///home/hatch/workspace/flycast-inspect/flycast-vmu3/shell/android-studio/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 2m 49s
+37 actionable tasks: 14 executed, 23 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+GRADLE_EXIT=0
+total 16704
+drwxrws--- 1 root root       74 Dec 26 01:04 .
+drwxrws--- 1 root root       10 Dec 24 21:23 ..
+-rw-rw---- 1 root root 17100582 Dec 26 01:04 flycast-debug.apk
+-rw-rw---- 1 root root      405 Dec 26 01:04 output-metadata.json
+COPIED:
+-rw-rw---- 1 root root 17100582 Dec 26 01:04 /home/hatch/workspace/your_files/XD-VMU3-candidate.apk
+8340876b33025cb279075de759f75b9f7e53e9494fb430dfa4d04606a92a9c58  /home/hatch/workspace/your_files/XD-VMU3-candidate.apk
+
+================================================================
+BUILD RESULT (re-run): BUILD SUCCESSFUL, GRADLE_EXIT=0.
+Delivered ~/workspace/your_files/XD-VMU3-candidate.apk
+  size:      17,100,582 bytes
+  sha256:    8340876b33025cb279075de759f75b9f7e53e9494fb430dfa4d04606a92a9c58
+  package:   com.xue.xd
+  versionCode 30, versionName XD-VMU3-v30 (aapt2 dump badging)
+  signer:    CN=Pepper Mini, SHA-256
+             68f5c96e8dde4b49f00017dc4ad46d4a7841d251da1963e594a1d7255fd64e76
+             (peppermini, identical to vc14/vc21-vc29 — installs over vc29)
+Stable vc14 XD.apk untouched (16,294,585 B, mtime 2026-12-24).
+
+Verified from the built APK:
+- dex: TheXeffect/xd checker URL present; VmuLinkDialog class
+  present; "VMU Link menu open on the top screen" + "VMU Link
+  toggle" log strings present; "Downloading update" (vc29 in-app
+  download) present; guiHighlightedGameName + guiIsContentBrowser
+  present.
+- compiled UpdateChecker.class (build intermediates, the exact
+  class in the APK): PUBLIC_VERSION = "1.2" constant present and
+  PUBLIC_VERSION_DOTTED read in fetchLatestRelease — the
+  update-loop fix shipped.
+- libflycast.so: JNI export
+  Java_com_flycast_emulator_emu_JNIdc_guiHighlightedGameName and
+  gui_highlighted_game_name present; 12 xdLink symbol/string hits
+  (link engine intact).
+- NSD strings in dex: "_xdvmulink._tcp" and "XD VMU Link".
+- assets/cheats: 923 .cht files — the full cheat set intact.
+
+Link harness summary (vmu-link-spike/fix15/, production
+vmu_link.cpp, two processes over real TCP, XD's 60 Hz cadence):
+- PRE-FIX (vc29 file) peer kill -9 after connect: host state
+  oscillated CONNECTED<->DOWN — 1,491 transitions, 747
+  re-connects in 25 s. The on-device flap, reproduced.
+- FIXED peer kill: exactly 1 transition (CONNECTED -> DOWN),
+  then stable DOWN for the whole 25 s window.
+- FIXED soak, both ends with frame-pump jitter (0-40 ms typical,
+  ~12% of frames +200-700 ms), 150 emulated s (~804 s wall on
+  the joiner): host connects=1 downs=0 errors=0; LINKTEST
+  payload byte-identical at the receiver; sender image intact;
+  the joiner's single DOWN at t=803.952 was the host's own clean
+  xdLinkStop at its budget end — one transition, no flap; both
+  sides' xdLinkStop landed on IDLE (state 0, active 0).
+================================================================
