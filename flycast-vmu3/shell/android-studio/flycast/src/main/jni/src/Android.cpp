@@ -375,14 +375,6 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_flycast_emulator_emu_JNIdc_guiIsC
     return gui_is_content_browser();
 }
 
-// XD VMU-3 Fix 15: the game browser's highlighted game name,
-// shown in large text on the bottom screen (VmuPresentation)
-// while browsing the library on the top screen.
-extern "C" JNIEXPORT jstring JNICALL Java_com_flycast_emulator_emu_JNIdc_guiHighlightedGameName(JNIEnv *env, jobject obj)
-{
-    return env->NewStringUTF(gui_highlighted_game_name().c_str());
-}
-
 extern "C" JNIEXPORT void JNICALL Java_com_flycast_emulator_emu_JNIdc_guiSetInsets(JNIEnv *env, jobject obj, jint left, jint right, jint top, jint bottom)
 {
 	gui_set_insets(left, right, top, bottom);

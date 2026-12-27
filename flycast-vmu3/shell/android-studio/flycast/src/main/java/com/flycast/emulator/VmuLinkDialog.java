@@ -198,12 +198,20 @@ public final class VmuLinkDialog extends Dialog {
         ipField.setHintTextColor(Color.rgb(0x88, 0x88, 0x88));
         ipField.setTextSize(18);
         ipField.setSingleLine(true);
-        // Digits + dot keypad layout on most IMEs; the field stays
-        // fully focusable in touch mode and explicitly asks for
-        // the keyboard on tap (see the class doc for why the old
-        // bottom-panel field could never raise it).
-        ipField.setInputType(InputType.TYPE_CLASS_NUMBER
-                | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        // XD vc31: the input type is the XVMU fix, verbatim. This
+        // field used TYPE_CLASS_NUMBER | TYPE_NUMBER_FLAG_DECIMAL,
+        // whose keypad drops periods on common IMEs (typing lost
+        // dots; pasting kept at most one) — the same bug XVMU had.
+        // A digits-only key listener over a TEXT/URI raw input
+        // type lets every dot through, typed or pasted. The field
+        // stays fully focusable in touch mode and explicitly asks
+        // for the keyboard on tap (see the class doc for why the
+        // old bottom-panel field could never raise it).
+        ipField.setKeyListener(android.text.method.DigitsKeyListener
+                .getInstance("0123456789."));
+        ipField.setRawInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_URI
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         ipField.setImeOptions(EditorInfo.IME_ACTION_DONE);
         ipField.setFocusable(true);
         ipField.setFocusableInTouchMode(true);

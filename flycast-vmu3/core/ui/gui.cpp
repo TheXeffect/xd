@@ -71,31 +71,6 @@ std::unique_ptr<ImGuiDriver> imguiDriver;
 static bool inited = false;
 GuiState gui_state = GuiState::Main;
 
-// XD VMU-3 Fix 15: the game browser's currently highlighted game
-// name, for the Android bottom-screen display (VmuPresentation
-// polls it through JNI while the GUI is in the content browser).
-// The render loop below records the display name of whichever
-// game item is nav-focused or hovered; the last highlighted name
-// is kept, so the bottom screen keeps showing it while the user
-// scrolls or the pointer rests. Guarded by a mutex: written on
-// the render thread, read from the Android UI thread.
-static std::string highlightedGameName;
-static std::mutex highlightedGameMutex;
-
-static void setHighlightedGame(const std::string& name)
-{
-	if (name.empty())
-		return;
-	std::lock_guard<std::mutex> lock(highlightedGameMutex);
-	if (highlightedGameName != name)
-		highlightedGameName = name;
-}
-
-std::string gui_highlighted_game_name()
-{
-	std::lock_guard<std::mutex> lock(highlightedGameMutex);
-	return highlightedGameName;
-}
 static bool commandLineStart;
 std::string launchOnExitUri;
 static u32 mouseButtons;
@@ -485,11 +460,25 @@ void gui_open_settings()
 // The Settings screen's Done button already returns to Commands when a
 // game is started and to Main otherwise, so landing directly on
 // GuiState::Settings is safe from every state handled here.
+//
+// XD vc31: the button is now a TOGGLE. Xue's vc30 test: opening
+// Settings from the bottom screen worked, but pressing the button
+// again while Settings was open did nothing (the early return
+// below), so there was no way back from the bottom screen — the
+// panel "still doesn't go back after you're done clicking". A
+// press while already in Settings now closes it through
+// gui_close_settings(), the exact code path of the Settings
+// screen's own Done button (settings.cpp), so the return state,
+// the maple-device reconnects and the settings save all behave
+// identically whichever way Settings is closed.
 void gui_show_settings()
 {
 	const LockGuard lock(guiMutex);
 	if (gui_state == GuiState::Settings)
+	{
+		gui_close_settings();
 		return;
+	}
 	if (gui_state == GuiState::Main || gui_state == GuiState::Pause
 			|| gui_state == GuiState::Commands)
 	{
@@ -905,13 +894,6 @@ static void gameTooltip(const std::string& tip)
 static bool gameImageButton(ImguiTexture& texture, const std::string& tooltip, ImVec2 size, const std::string& gameName)
 {
 	bool pressed = texture.button("##imagebutton", size, gameName);
-	// XD VMU-3 Fix 15: record the highlighted game for the
-	// bottom-screen name display — queried here, while this
-	// button is still the last item (before the tooltip submits
-	// its own). The display name is the boxart title; the
-	// tooltip carries the library name when that is empty.
-	if (ImGui::IsItemFocused() || ImGui::IsItemHovered())
-		setHighlightedGame(!gameName.empty() ? gameName : tooltip);
 	if (ImGui::IsItemVisible())
 		gameTooltip(tooltip);
 
@@ -1067,11 +1049,6 @@ static void gui_display_content()
 					}
 					else {
 						pressed = ImGui::Selectable(gameName.c_str());
-						// XD VMU-3 Fix 15: same highlight
-						// capture as the boxart button (see
-						// gameImageButton) for the list view.
-						if (ImGui::IsItemFocused() || ImGui::IsItemHovered())
-							setHighlightedGame(gameName);
 					}
 					if (pressed)
 					{

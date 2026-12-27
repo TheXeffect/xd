@@ -236,6 +236,14 @@ import java.util.Set;
  *   JNIdc.guiHighlightedGameName while guiIsContentBrowser()
  *   holds; starting a game hands the screen back to the VMU,
  *   returning to the library restores the name.
+ *
+ * XD vc31 (public 1.3): the Fix 15 menu-mode game-name display is
+ * REMOVED at Xue's direction (his vc30 test: "that just shows the
+ * name. I don't want the name. I thought you were going to display
+ * the regular image from the VMU."). The label, its poll, the JNI
+ * getter and the native highlight recording in gui.cpp are all
+ * gone; this screen shows the regular VMU image in the library
+ * again, exactly as it did before Fix 15.
  */
 public final class VmuPresentation extends Presentation {
 
@@ -322,6 +330,53 @@ public final class VmuPresentation extends Presentation {
         bg.addState(new int[0], dcSolid(color));
         b.setBackground(bg);
         b.setTextColor(color == DC_YELLOW ? DC_TEXT : Color.WHITE);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+    }
+
+    // ---- XD vc31: XVMU theme colors for the five main buttons ----
+    // Xue (2026-12-26): XD's bottom-screen buttons take the same
+    // colors as the XVMU theme. These are the exact shell()
+    // gradient triples (light, dark, edge) and on-body label colors
+    // from XVMU's BodyColors — the five colors Xue added to the
+    // original VMU lineup — one per button, keeping each button's
+    // established color identity (Settings was blue, VMU Screen
+    // green, Play VMU yellow, VMU Image red, VMU Link purple) but
+    // rendered in the XVMU shell style instead of the flat
+    // Dreamcast-controller solids above.
+    private static final int VMU_BLUE_LIGHT = 0xff4f83cc;
+    private static final int VMU_BLUE_DARK = 0xff2b4f9e;
+    private static final int VMU_BLUE_EDGE = 0xff1c3f6e;
+    private static final int VMU_GREEN_LIGHT = 0xff58b368;
+    private static final int VMU_GREEN_DARK = 0xff2e7d46;
+    private static final int VMU_GREEN_EDGE = 0xff1e5631;
+    private static final int VMU_YELLOW_LIGHT = 0xffffe066;
+    private static final int VMU_YELLOW_DARK = 0xfff2b705;
+    private static final int VMU_YELLOW_EDGE = 0xffb8860b;
+    private static final int VMU_YELLOW_TEXT = 0xff4a3800;
+    private static final int VMU_RED_LIGHT = 0xffe05252;
+    private static final int VMU_RED_DARK = 0xffb02a30;
+    private static final int VMU_RED_EDGE = 0xff7c1d22;
+    private static final int VMU_PURPLE_LIGHT = 0xff9b6dd6;
+    private static final int VMU_PURPLE_DARK = 0xff5e35a8;
+    private static final int VMU_PURPLE_EDGE = 0xff45267c;
+
+    /** One XVMU shell gradient (TL_BR, 1dp edge stroke), as in XVMU's shell(). */
+    private GradientDrawable vmuShell(int light, int dark, int edge) {
+        GradientDrawable g = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[] { light, dark });
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), edge);
+        return g;
+    }
+
+    /** XVMU theme styling for a main bottom button; pressed swaps the gradient. */
+    private void styleVmuButton(Button b, int light, int dark, int edge, int text) {
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[] { android.R.attr.state_pressed },
+                vmuShell(dark, light, edge));
+        bg.addState(new int[0], vmuShell(light, dark, edge));
+        b.setBackground(bg);
+        b.setTextColor(text);
         b.setTypeface(Typeface.DEFAULT_BOLD);
     }
 
@@ -425,10 +480,6 @@ public final class VmuPresentation extends Presentation {
     private VmuGlRenderer glRenderer;
     private final int[] glUpload = new int[VMU_WIDTH * VMU_HEIGHT];
     private TextView noVmuLabel;
-    // Fix 15: the menu-mode game name label (see onCreate) and the
-    // last name shown in it (churn guard for the poll).
-    private TextView menuGameLabel;
-    private String menuGameShown;
     private long lastChanged = -1;
     private boolean lastActive = true;
 
@@ -628,28 +679,6 @@ public final class VmuPresentation extends Presentation {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER));
 
-        // XD VMU-3 Fix 15: menu mode — while the game library is
-        // being browsed on the top screen, the highlighted game's
-        // name shows HERE, in large clear text (Xue's ask). The
-        // name comes from the native GUI (JNIdc.guiHighlighted-
-        // GameName, recorded where the browser draws its items);
-        // updateMenuGameLabel drives this label from the poll.
-        // Hidden whenever a game is running or Play VMU is active:
-        // the VMU owns this screen then.
-        menuGameLabel = new TextView(getContext());
-        menuGameLabel.setTextColor(Color.WHITE);
-        menuGameLabel.setTextSize(30);
-        menuGameLabel.setTypeface(Typeface.DEFAULT_BOLD);
-        menuGameLabel.setGravity(Gravity.CENTER);
-        menuGameLabel.setShadowLayer(dp(3), 0, dp(2), Color.BLACK);
-        menuGameLabel.setMaxLines(3);
-        menuGameLabel.setPadding(dp(16), dp(16), dp(16), dp(16));
-        menuGameLabel.setVisibility(View.GONE);
-        glArea.addView(menuGameLabel, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER));
-
         // XD VMU-3: Play VMU status line (play mode only).
         playStatus = new TextView(getContext());
         playStatus.setTextColor(Color.rgb(0xcc, 0xcc, 0xcc));
@@ -695,7 +724,8 @@ public final class VmuPresentation extends Presentation {
 
         Button settingsButton = new Button(getContext());
         settingsButton.setText("Settings");
-        styleDcButtonSolid(settingsButton, DC_BLUE);
+        styleVmuButton(settingsButton, VMU_BLUE_LIGHT, VMU_BLUE_DARK,
+                VMU_BLUE_EDGE, Color.WHITE);
         settingsButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -713,7 +743,8 @@ public final class VmuPresentation extends Presentation {
         // (toggleFxSettings); the bottom panel is only the fallback.
         fxButton = new Button(getContext());
         fxButton.setText("VMU Screen");
-        styleDcButtonSolid(fxButton, DC_GREEN);
+        styleVmuButton(fxButton, VMU_GREEN_LIGHT, VMU_GREEN_DARK,
+                VMU_GREEN_EDGE, Color.WHITE);
         fxButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -726,7 +757,8 @@ public final class VmuPresentation extends Presentation {
         // the other two, per the Stage 6 equal-buttons rule).
         playButton = new Button(getContext());
         playButton.setText("Play VMU");
-        styleDcButtonSolid(playButton, DC_YELLOW);
+        styleVmuButton(playButton, VMU_YELLOW_LIGHT, VMU_YELLOW_DARK,
+                VMU_YELLOW_EDGE, VMU_YELLOW_TEXT);
         playButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -747,7 +779,8 @@ public final class VmuPresentation extends Presentation {
         // its own Back button; see setImagePanelOpen).
         imageButton = new Button(getContext());
         imageButton.setText("VMU Image");
-        styleDcButtonSolid(imageButton, DC_RED);
+        styleVmuButton(imageButton, VMU_RED_LIGHT, VMU_RED_DARK,
+                VMU_RED_EDGE, Color.WHITE);
         imageButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -777,7 +810,8 @@ public final class VmuPresentation extends Presentation {
         // only the fallback route.
         linkButton = new Button(getContext());
         linkButton.setText("VMU Link");
-        styleDcButtonSolid(linkButton, DC_PURPLE);
+        styleVmuButton(linkButton, VMU_PURPLE_LIGHT, VMU_PURPLE_DARK,
+                VMU_PURPLE_EDGE, Color.WHITE);
         linkButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -861,7 +895,6 @@ public final class VmuPresentation extends Presentation {
             pollPlayVmu();
             return;
         }
-        updateMenuGameLabel();
         boolean active = JNIdc.vmuIsActive(VMU_ID);
         if (active != lastActive) {
             lastActive = active;
@@ -880,47 +913,6 @@ public final class VmuPresentation extends Presentation {
         // stops changing, until the blended output settles on it.
         if (newFrame || ghostSettling)
             renderFrame(false);
-    }
-
-    /**
-     * Fix 15: menu-mode name display. While the native GUI is in
-     * the content browser (GuiState::Main — the game library),
-     * show the highlighted game's name in large text; the native
-     * side records it from the browser's own item focus/hover, so
-     * what shows here is exactly the game whose cover is
-     * highlighted above. Leaving the browser (a game starts, the
-     * Settings open, …) hides the label and hands the screen back
-     * to the VMU feed; coming back to the library restores it.
-     * An empty name (nothing highlighted yet) keeps the previous
-     * behavior — the "No VMU" label logic below is untouched and
-     * its visibility is restored when the name label hides.
-     */
-    private void updateMenuGameLabel() {
-        if (menuGameLabel == null)
-            return;
-        String name = null;
-        if (JNIdc.guiIsContentBrowser()) {
-            name = JNIdc.guiHighlightedGameName();
-            if (name != null && name.trim().isEmpty())
-                name = null;
-        }
-        if (name == null) {
-            if (menuGameShown != null) {
-                menuGameShown = null;
-                menuGameLabel.setVisibility(View.GONE);
-                if (noVmuLabel != null)
-                    noVmuLabel.setVisibility(
-                            lastActive ? View.GONE : View.VISIBLE);
-            }
-            return;
-        }
-        if (!name.equals(menuGameShown)) {
-            menuGameShown = name;
-            menuGameLabel.setText(name);
-        }
-        menuGameLabel.setVisibility(View.VISIBLE);
-        if (noVmuLabel != null)
-            noVmuLabel.setVisibility(View.GONE);
     }
 
     // ------------------------------------------------------------------
@@ -1498,6 +1490,15 @@ public final class VmuPresentation extends Presentation {
         linkIpField.setTextColor(Color.rgb(0xee, 0xee, 0xee));
         linkIpField.setHintTextColor(Color.rgb(0x88, 0x88, 0x88));
         linkIpField.setSingleLine(true);
+        // XD vc31: same dot fix as the top-screen dialog (the
+        // XVMU recipe) — a digits-only key listener over a
+        // TEXT/URI raw input type, so periods survive typing and
+        // pasting here too.
+        linkIpField.setKeyListener(android.text.method.DigitsKeyListener
+                .getInstance("0123456789."));
+        linkIpField.setRawInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         ipRow.addView(linkIpField, new LinearLayout.LayoutParams(0, dp(48), 1f));
         Button joinButton = new Button(getContext());
         joinButton.setText("Join");
@@ -2189,14 +2190,6 @@ public final class VmuPresentation extends Presentation {
         if (stopping.get()) {
             setPlayStatus("Finishing previous VMU session…");
             return;
-        }
-        // Fix 15: the emulated VMU owns the screen in play mode —
-        // never leave the menu game-name label up over it. (The
-        // poll stops calling updateMenuGameLabel in play mode, so
-        // nothing re-shows it until the session ends.)
-        if (menuGameLabel != null) {
-            menuGameLabel.setVisibility(View.GONE);
-            menuGameShown = null;
         }
         // XD VMU-3 Fix 3: a chosen image (VMU Image panel) overrides
         // the automatic priority pick. If the chosen file was deleted,

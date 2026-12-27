@@ -26,6 +26,11 @@ void gui_init();
 void gui_updateStyle();
 void gui_open_settings();
 void gui_show_settings();
+// XD vc31: close the Settings screen exactly as its own Done
+// button does (shared implementation in settings.cpp). Used by
+// gui_show_settings() to make the bottom-screen Settings button
+// a true toggle: a second press while Settings is open closes it.
+void gui_close_settings();
 void gui_display_ui();
 void gui_draw_osd();
 void gui_display_osd();
@@ -54,11 +59,6 @@ void gui_saveState(bool stopRestart = true, bool inRam = false);
 void gui_cycleSaveStateSlot(int step);
 void gui_togglePause();
 std::string gui_getCurGameBoxartUrl();
-// XD VMU-3 Fix 15: the name of the game currently highlighted
-// (nav-focused or hovered) in the main-menu game browser, for the
-// Android bottom-screen name display. Empty when nothing has been
-// highlighted yet. Written by the GUI render loop; thread-safe.
-std::string gui_highlighted_game_name();
 void gui_takeScreenshot();
 void gui_runOnUiThread(std::function<void()> function);
 

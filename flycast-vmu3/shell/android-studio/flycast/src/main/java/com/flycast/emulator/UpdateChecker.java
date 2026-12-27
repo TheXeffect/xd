@@ -133,11 +133,12 @@ public final class UpdateChecker {
     private static final String PREFS_NAME = "update_checker";
     private static final String KEY_DISMISSED_VERSION = "dismissed_version";
     // Fix 15: this build's own public release version (vc28 shipped
-    // as 1.0, vc29 as 1.1, this build as 1.2). The installed
-    // versionName ("XD-VMU3-vNN") carries no dotted version, so the
-    // dotted comparison uses this baked value — see the class doc
-    // for the prompt loop it fixes. Bump this with every release.
-    private static final String PUBLIC_VERSION = "1.2";
+    // as 1.0, vc29 as 1.1, vc30 as 1.2, this build — vc31 — as 1.3).
+    // The installed versionName ("XD-VMU3-vNN") carries no dotted
+    // version, so the dotted comparison uses this baked value —
+    // see the class doc for the prompt loop it fixes. Bump this
+    // with every release.
+    private static final String PUBLIC_VERSION = "1.3";
     private static final int[] PUBLIC_VERSION_DOTTED =
             parseDottedVersion(PUBLIC_VERSION);
     private static final int CONNECT_TIMEOUT_MS = 10_000;

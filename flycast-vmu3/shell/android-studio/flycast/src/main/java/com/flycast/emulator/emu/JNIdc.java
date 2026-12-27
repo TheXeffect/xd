@@ -29,10 +29,6 @@ public final class JNIdc
 	public static native void guiShowSettings();
 	public static native boolean guiIsOpen();
 	public static native boolean guiIsContentBrowser();
-	// XD VMU-3 Fix 15: name of the game highlighted in the library
-	// browser ("" when nothing has been highlighted yet); shown on
-	// the bottom screen while browsing.
-	public static native String guiHighlightedGameName();
 	public static native void guiSetInsets(int left, int right, int top, int bottom);
 	public static native void postRestore(String filesDir);
 
