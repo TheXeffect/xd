@@ -2,6 +2,20 @@ Built with the help of AI. Tested on the AYN Thor only. Untested on other device
 
 I'm still a rookie — this is my first time developing apps and building with AI. Please go easy on me.
 
+## Moving your VMU to XVMU (the phone VMU)
+
+Two ways to get your VMU onto your phone:
+
+**1. Wi-Fi VMU Link (no files to copy)**
+Put the Thor and your phone on the same Wi-Fi. In XD open **VMU Link** and host; in XVMU on your phone open **VMU Link** and join. Once linked you can copy files, trade, mate Chao, and battle.
+
+**2. Copy the file**
+XD's live VMU file sits in the `data` folder inside XD's home folder — look for a file like `MK-51000_vmu_save_A1.bin`. Copy that `.bin` to your phone, then in XVMU tap **Load VMU** and pick it.
+
+Use the file inside `data`. A VMU file sitting in the top level of the home folder is an old copy, not the live one.
+
+Before you copy: save inside the game and quit the game properly. Don't rely on save states — they don't keep the VMU in sync with the game.
+
 # ⚠️ IMPORTANT: Save properly, or the VMU won't work right
 
 ## Moving your VMU to XVMU (the phone VMU)
